@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Points attendus : Poisson ou xG arrondis | Data Workers</title>
+<meta name="description" content="10 734 matchs des 5 grands championnats depuis 2020-21 : deux façons de transformer les xG en points attendus, comparées au classement réel.">
+<link rel="icon" type="image/x-icon" href="../../assets/images/logo.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*__CSS_CHARTE__*/
+/* ═══ Page points attendus ═══ */
+:root{--poi:var(--brand); --arr:#d9822b; --reel:var(--fg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--arr:#ffad5c}}
+:root[data-theme="dark"]{--arr:#ffad5c}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{border:1px solid var(--line);padding:16px;min-width:0}
+.kpi b{display:block;font:800 30px/1.05 var(--display);color:var(--brand)}
+.kpi b small{font:700 15px var(--body);color:var(--muted);margin-left:4px}
+.kpi span{display:block;color:var(--muted);font-size:13.5px;margin-top:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:99px}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:99px;font:600 13.5px var(--body);color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--on-brand)}
+select{font:600 14px var(--body);color:var(--fg);border:1px solid var(--line);border-radius:99px;padding:8px 14px}
+.tag{display:inline-block;font:700 11.5px var(--mono);letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:var(--brand-soft);color:var(--brand)}
+.tag.warn{background:rgba(217,130,43,.14);color:var(--arr)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:0 0 10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:700 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;cursor:pointer}
+th.n,td.n{text-align:left}
+td.team{font-weight:700;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+td .d{font:600 12px var(--mono);margin-left:6px}
+.pos{color:#1f9d55}.neg{color:#d64541}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pos{color:#4ade80} :root:not([data-theme="light"]) .neg{color:#ff6b6b}}
+:root[data-theme="dark"] .pos{color:#4ade80} :root[data-theme="dark"] .neg{color:#ff6b6b}
+td.bar{min-width:190px;width:32%}
+.bar svg{width:100%;height:20px;display:block}
+.rk{font:600 12.5px var(--mono);color:var(--muted)}
+.pente{width:100%;max-width:720px;height:auto;display:block;margin:4px auto 14px}
+.pente text{font:600 13px var(--body);fill:var(--fg)}
+.pente text.r{font:600 12px var(--mono);fill:var(--muted)}
+.pente .t{cursor:pointer}
+.pente .t line{stroke:var(--line);stroke-width:2}
+.pente .t.up line{stroke:#1f9d55;stroke-width:2.5}.pente .t.down line{stroke:#d64541;stroke-width:2.5}
+.pente.focus .t{opacity:.18}.pente.focus .t.on{opacity:1}.pente .t.on line{stroke-width:4}
+td.team img,.ini{width:20px;height:20px;vertical-align:-5px;margin-right:8px;object-fit:contain}
+.ini{display:inline-grid;place-items:center;border-radius:50%;background:var(--panel2);border:1px solid var(--line);font:700 8px var(--body);color:var(--muted)}
+.pente .head{font:800 12px var(--body);letter-spacing:.08em;fill:var(--muted)}
+.grid2{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.note{color:var(--muted);font-size:13px;margin:10px 0 0}
+.prose{max-width:84ch}
+.prose p,.prose li{font-size:15px}
+.formula{font:700 17px var(--mono);background:var(--panel2);padding:10px 14px;border-radius:12px;display:inline-block}
+footer{color:var(--muted);font-size:12.5px;text-align:center}
+footer a{color:var(--brand)}
+@media (max-width:640px){td.bar{min-width:140px} th,td{padding:7px 5px} .kpi b{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<main>
+  <nav class="dwtop" aria-label="Data Workers"><a class="dwback" href="../../index.html#projets"><img src="../../assets/images/logo.png" alt="">← Data Workers · Projets</a></nav>
+  <header>
+    <div>
+      <p class="kick">Data Workers · xG et points attendus</p>
+      <h1>Points attendus : <em>Poisson</em> ou xG arrondis ?</h1>
+      <p class="sub" id="hsub"></p>
+    </div>
+    <button class="theme" id="theme" aria-label="Changer de thème"></button>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="panel">
+    <h2>Le classement, saison par saison <small id="srcnote"></small></h2>
+    <p class="lead">Les points réels de chaque équipe, ses points attendus avec la loi de Poisson et ses points avec les xG arrondis au dixième. Les écarts entre parenthèses se lisent par rapport aux points réels : rouge, l'équipe a pris moins que ses occasions ne valaient.</p>
+    <div class="ctl"><div class="seg" id="ligues" role="group" aria-label="Championnat"></div><select id="saison" aria-label="Saison"></select></div>
+    <div class="ctl"><span class="rk">Comparer le vrai classement avec :</span><div class="seg" id="vs" role="group" aria-label="Méthode"><button data-m="6">Poisson</button><button data-m="7">xG arrondis</button></div></div>
+    <svg class="pente" id="pente" role="img" aria-label="Classement réel à gauche, classement selon les points attendus à droite"></svg>
+    <p class="note" id="pentenote" style="margin:-4px 0 16px"></p>
+    <div class="legend"><span><i style="background:var(--reel)"></i>Points réels</span><span><i style="background:var(--poi)"></i>Poisson (xPts)</span><span><i style="background:var(--arr)"></i>xG arrondis</span><span>Cliquez sur un en-tête pour trier.</span></div>
+    <div class="tw"><table id="tab"><thead><tr>
+      <th class="n" data-k="5">Rang</th><th class="n" data-k="0">Équipe</th><th data-k="2">Points</th><th data-k="3">Poisson</th><th data-k="4">xG arrondis</th><th class="n">Points sur la saison</th><th data-k="6">Rang Poisson</th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="note" id="tabnote"></p>
+  </section>
+
+  <section class="grid2">
+    <div class="panel">
+      <h2>Quelle méthode colle le mieux ?</h2>
+      <p class="lead">Écart moyen, sur une saison entière, entre les points attendus et les points réels (plus bas = mieux), et ressemblance des classements (corrélation des rangs, 1 = identiques).</p>
+      <div class="tw"><table id="parsaison"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Par championnat <small>2020-21 à 2025-26</small></h2>
+      <p class="lead">Poisson se rapproche davantage du classement réel dans chacun des 5 championnats.</p>
+      <div class="tw"><table id="parligue"></table></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="panel">
+      <h2>Les nuls, angle mort des xG arrondis</h2>
+      <p class="lead">Avec les xG arrondis, il faut deux équipes au même dixième pour un nul : presque jamais. La méthode transforme donc les nuls en victoires et gonfle les points.</p>
+      <div class="tw"><table id="nuls"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Prédire la fin de saison</h2>
+      <p class="lead">Les points de la seconde moitié de saison, prédits par la première moitié. Les points attendus de Poisson font mieux que les points réellement pris.</p>
+      <div class="tw"><table id="pred"></table></div>
+    </div>
+  </section>
+
+  <section class="panel prose">
+    <h2>La méthode</h2>
+    <h3 style="margin-top:12px">Deux façons de transformer les xG en points</h3>
+    <p><b>xG arrondis.</b> On arrondit les xG des deux équipes au dixième. La plus haute prend 3 points, l'autre 0 ; à égalité, 1 point chacune.</p>
+    <p><b>Loi de Poisson.</b> Les xG d'une équipe sont la moyenne de ses buts. La loi de Poisson donne la probabilité de marquer 0, 1, 2… buts :</p>
+    <p class="formula">P(k buts) = e<sup>−xG</sup> × xG<sup>k</sup> / k!</p>
+    <p>On croise les deux équipes (tous les scores de 0-0 à 10-10, buts supposés indépendants) pour obtenir les probabilités de victoire, de nul et de défaite. Points attendus = 3 × P(victoire) + P(nul). Exemple : 1,83 xG contre 1,07 donne 55,0 % de victoires, 22,9 % de nuls, soit 1,88 point attendu.</p>
+    <h3 style="margin-top:18px">D'où viennent les xG</h3>
+    <p id="srcxg"></p>
+    <div class="grid2" style="margin-top:8px">
+      <div><div class="tw"><table id="valid"></table></div></div>
+      <div><div class="tw"><table id="calib"></table></div></div>
+    </div>
+    <div class="tw" style="margin-top:14px"><table id="valsaison"></table></div>
+    <h3 style="margin-top:18px">Limites</h3>
+    <ul>
+      <li>Poisson suppose les buts des deux équipes indépendants ; une équipe menée attaque davantage. Les nuls sont un peu sous-estimés.</li>
+      <li>Les xG totaux d'un match résument mal une grosse occasion face à dix petites ; simuler tir par tir serait plus fin.</li>
+      <li>Avant 2024-25, nos xG ignorent la position des défenseurs et du gardien : ils sont un peu moins précis que ceux de FotMob.</li>
+      <li>Les points attendus disent ce qu'auraient rapporté les occasions en moyenne, pas qui aurait dû gagner un match précis.</li>
+    </ul>
+  </section>
+
+  <footer>Données : WhoScored (tirs), FotMob (xG depuis 2024-25), modèle d'xG Data Workers (2020-21 à 2023-24) · Calculs : Data Workers · <a href="https://www.data-workers.com">data-workers.com</a></footer>
+</main>
+<script>
+const D = /*__DATA__*/null;
+const V = /*__VAL__*/null;
+const LG = /*__LOGOS__*/null;
+const init = t => t.replace(/^(AC|SD|FC|AS|SC|US|RC|OGC|1\. ?FC) /, "").split(/[ -]/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+const logoSvg = (t, x, y, s = 18) => LG[t] ? `<image href="${LG[t]}" x="${x}" y="${y - s / 2}" width="${s}" height="${s}"/>` :
+  `<circle cx="${x + s / 2}" cy="${y}" r="${s / 2}" fill="var(--panel2)" stroke="var(--line)"/><text x="${x + s / 2}" y="${y + 3.5}" text-anchor="middle" style="font:700 8px var(--body);fill:var(--muted)">${init(t)}</text>`;
+const logoImg = t => LG[t] ? `<img src="${LG[t]}" alt="" width="20" height="20" loading="lazy">` : `<span class="ini">${init(t)}</span>`;
+const $ = id => document.getElementById(id);
+const rg = n => n === 1 ? "1er" : n + "e";
+const fr = (x, n = 1) => Number(x).toLocaleString("fr-FR", {minimumFractionDigits: n, maximumFractionDigits: n});
+const pc = (x, n = 1) => fr(100 * x, n) + " %";
+const sais = s => s.slice(0, 4) + "-" + s.slice(7, 9);
+const store = {get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+               set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const R = D.resume, T = R.toutes;
+
+$("hsub").textContent = `${T.matchs.toLocaleString("fr-FR")} matchs des 5 grands championnats, de 2020-21 à 2025-26 (plus 2026-27 en cours) : deux façons de transformer les xG en points, comparées au classement réel.`;
+const kp = [
+  [fr(T.ecart_saison.poisson) + "<small>pts</small>", `écart moyen sur une saison avec Poisson, contre ${fr(T.ecart_saison.arrondi)} avec les xG arrondis`],
+  [pc(T.nuls.arrondi), `de nuls avec les xG arrondis, contre ${pc(T.nuls.reel)} en réalité (Poisson : ${pc(T.nuls.poisson)})`],
+  ["+" + fr(100 * (T.ratio.arrondi - 1), 0) + " %", `de points en trop avec les xG arrondis (Poisson : ${(T.ratio.poisson >= 1 ? "+" : "") + fr(100 * (T.ratio.poisson - 1), 1)} %)`],
+  [fr(R.prediction.poisson.correlation, 2), `pour prédire la seconde moitié de saison avec Poisson, contre ${fr(R.prediction.points.correlation, 2)} avec les points réels`]];
+$("kpis").innerHTML = kp.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
+
+// ── explorateur ──
+let lig = store.get("xp-lig", "ligue-1"), sai = store.get("xp-sai", "2025-2026"), tri = [5, 1];
+$("ligues").innerHTML = Object.entries(D.ligues).map(([k, v]) => `<button data-l="${k}">${v}</button>`).join("");
+$("saison").innerHTML = D.saisons.slice().reverse().map(s => `<option value="${s}">${sais(s)}${s === D.en_cours ? " (en cours)" : ""}</option>`).join("");
+$("ligues").onclick = e => { const b = e.target.closest("button"); if (b) { lig = b.dataset.l; store.set("xp-lig", lig); dessine(); } };
+$("saison").onchange = e => { sai = e.target.value; store.set("xp-sai", sai); dessine(); };
+document.querySelectorAll("#tab th[data-k]").forEach(th => th.onclick = () => { const k = +th.dataset.k; tri = [k, tri[0] === k ? -tri[1] : (k >= 5 || k === 0 ? 1 : -1)]; dessine(); });
+const ecart = (v, r) => { const d = v - r; return `<span class="d ${d > .05 ? "pos" : d < -.05 ? "neg" : ""}">(${d > 0 ? "+" : ""}${fr(d, Number.isInteger(v) ? 0 : 1)})</span>`; };
+let dessine = function () {
+  if (!D.tableaux[lig][sai]) sai = D.saisons[D.saisons.length - 2];
+  document.querySelectorAll("#ligues button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === lig));
+  $("saison").value = sai;
+  const rows = D.tableaux[lig][sai].slice().sort((a, b) => (typeof a[tri[0]] === "string" ? a[tri[0]].localeCompare(b[tri[0]]) : a[tri[0]] - b[tri[0]]) * tri[1]);
+  const mx = Math.max(...rows.map(r => Math.max(r[2], r[3], r[4]))) * 1.04;
+  const src = D.source[sai];
+  $("srcnote").innerHTML = `<span class="tag${src === "modèle" ? " warn" : ""}">xG ${src === "modèle" ? "du modèle Data Workers" : "FotMob"}</span>${sai === D.en_cours ? ' <span class="tag warn">saison en cours</span>' : ""}`;
+  $("tab").querySelector("tbody").innerHTML = rows.map(r => {
+    const x = v => (100 * v / mx).toFixed(2);
+    const svg = `<svg viewBox="0 0 100 20" preserveAspectRatio="none"><line x1="0" x2="100" y1="10" y2="10" stroke="var(--line)" stroke-width="2"/>` +
+      `<line x1="${x(Math.min(r[2], r[3]))}" x2="${x(Math.max(r[2], r[3]))}" y1="10" y2="10" stroke="var(--poi)" stroke-width="3" opacity=".45"/>` +
+      `<circle cx="${x(r[4])}" cy="10" r="4" fill="var(--arr)"/><circle cx="${x(r[3])}" cy="10" r="4.5" fill="var(--poi)"/><circle cx="${x(r[2])}" cy="10" r="4.5" fill="var(--reel)"/></svg>`;
+    const dr = r[5] - r[6];
+    return `<tr><td class="n rk">${r[5]}</td><td class="n team" title="${r[0]}">${logoImg(r[0])}${r[0]}</td><td><b>${r[2]}</b></td><td>${fr(r[3])}${ecart(r[3], r[2])}</td><td>${r[4]}${ecart(r[4], r[2])}</td>` +
+      `<td class="bar">${svg}</td><td class="rk">${r[6]}${dr ? ` <span class="${dr > 0 ? "pos" : "neg"}">${dr > 0 ? "▲" : "▼"}${Math.abs(dr)}</span>` : ""}</td></tr>`;
+  }).join("");
+  const e1 = rows.reduce((s, r) => s + Math.abs(r[3] - r[2]), 0) / rows.length, e2 = rows.reduce((s, r) => s + Math.abs(r[4] - r[2]), 0) / rows.length;
+  $("tabnote").textContent = `${rows[0][1]} matchs par équipe. Écart moyen avec les points réels : Poisson ${fr(e1)} points, xG arrondis ${fr(e2)} points. Rang Poisson : ▲ l'équipe serait mieux classée avec ses points attendus.`;
+}
+let vs = store.get("xp-vs", 6);
+$("vs").onclick = e => { const b = e.target.closest("button"); if (b) { vs = +b.dataset.m; store.set("xp-vs", vs); pente(); } };
+function pente() {
+  document.querySelectorAll("#vs button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === vs));
+  const etroit = $("pente").clientWidth > 0 && $("pente").clientWidth < 560;   // téléphone : logo, rang et points, sans le nom
+  const rows = D.tableaux[lig][sai], n = rows.length, H = 26, top = 34, Wd = etroit ? 360 : 640, xl = etroit ? 112 : 226, xr = etroit ? 248 : 414;
+  const lab = vs === 6 ? "POISSON" : "XG ARRONDIS", pts = r => vs === 6 ? fr(r[3]) : String(r[4]);
+  const y = k => top + (k - 1) * H;
+  let g = `<text class="head" x="${xl + 24}" y="16" text-anchor="end">${etroit ? "RÉEL" : "VRAI CLASSEMENT"}</text><text class="head" x="${xr - 24}" y="16">${etroit && vs === 7 ? "ARRONDIS" : lab}</text>`;
+  for (const r of rows) {
+    const a = r[5], b = r[vs], d = a - b, cls = d >= 3 ? "up" : d <= -3 ? "down" : "";
+    g += `<g class="t ${cls}" data-t="${r[0]}"><line x1="${xl + 30}" y1="${y(a)}" x2="${xr - 30}" y2="${y(b)}"/>` + logoSvg(r[0], xl + 6, y(a)) + logoSvg(r[0], xr - 24, y(b)) +
+      `<title>${r[0]} : ${rg(a)} au vrai classement, ${rg(b)} ${vs === 6 ? "selon Poisson" : "avec les xG arrondis"}</title>` +
+      `<text x="${xl}" y="${y(a) + 4.5}" text-anchor="end">${etroit ? "" : r[0] + " "}<tspan class="r">${rg(a)} · ${r[2]} pts</tspan></text>` +
+      `<text x="${xr}" y="${y(b) + 4.5}"><tspan class="r">${rg(b)} · ${pts(r)}</tspan>${etroit ? "" : " " + r[0]}</text>` +
+      `<rect x="0" y="${y(a) - 11}" width="${xl + 28}" height="22" fill="transparent"/><rect x="${xr - 28}" y="${y(b) - 11}" width="${Wd - xr + 28}" height="22" fill="transparent"/></g>`;
+  }
+  const sv = $("pente"); sv.setAttribute("viewBox", `0 0 ${Wd} ${top + n * H - 8}`); sv.innerHTML = g; sv.classList.remove("focus");
+  sv.querySelectorAll(".t").forEach(t => {
+    t.onmouseenter = () => { sv.classList.add("focus"); t.classList.add("on"); };
+    t.onmouseleave = () => { sv.classList.remove("focus"); t.classList.remove("on"); };
+    t.onclick = () => { const on = t.classList.contains("on"); sv.querySelectorAll(".t.on").forEach(x => x.classList.remove("on")); sv.classList.toggle("focus", !on); if (!on) t.classList.add("on"); };
+  });
+  const moves = rows.map(r => r[5] - r[vs]); const gr = rows[moves.indexOf(Math.max(...moves))], pe = rows[moves.indexOf(Math.min(...moves))];
+  $("pentenote").innerHTML = `Vert : l'équipe serait mieux classée avec ses points attendus (au moins 3 places) ; rouge : moins bien classée. ` +
+    `Plus gros écarts : ${gr[0]} (${rg(gr[5])}, ${rg(gr[vs])} ${vs === 6 ? "selon Poisson" : "avec les xG arrondis"}) et ${pe[0]} (${rg(pe[5])}, ${rg(pe[vs])}). Survolez ou touchez une équipe pour suivre sa ligne.`;
+}
+const _dessine = dessine; dessine = () => { _dessine(); pente(); };
+let _rs; addEventListener("resize", () => { clearTimeout(_rs); _rs = setTimeout(pente, 150); });
+dessine();
+
+// ── comparatifs ──
+const head = (...c) => `<thead><tr>${c.map((x, i) => `<th class="${i ? "" : "n"}">${x}</th>`).join("")}</tr></thead>`;
+const best = (a, b, low = true) => (low ? a <= b : a >= b) ? [`<b style="color:var(--poi)">${a}</b>`, b] : [a, `<b style="color:var(--arr)">${b}</b>`];
+$("parsaison").innerHTML = head("Saison", "Écart Poisson", "Écart arrondis", "Classement Poisson", "Classement arrondis") + "<tbody>" +
+  Object.entries(R.par_saison).map(([s, r]) => { const [a, b] = best(fr(r.ecart_saison.poisson), fr(r.ecart_saison.arrondi)); const [c, d] = best(fr(r.spearman.poisson, 2), fr(r.spearman.arrondi, 2), false);
+    return `<tr><td class="n">${sais(s)} <span class="rk">${D.source[s] === "modèle" ? "modèle" : "FotMob"}</span></td><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`; }).join("") +
+  `<tr><td class="n"><b>Toutes</b></td><td><b>${fr(T.ecart_saison.poisson)}</b></td><td>${fr(T.ecart_saison.arrondi)}</td><td><b>${fr(T.spearman.poisson, 2)}</b></td><td>${fr(T.spearman.arrondi, 2)}</td></tr></tbody>`;
+$("parligue").innerHTML = head("Championnat", "Écart Poisson", "Écart arrondis", "Classement Poisson", "Classement arrondis") + "<tbody>" +
+  Object.entries(R.par_championnat).map(([c, r]) => { const [a, b] = best(fr(r.ecart_saison.poisson), fr(r.ecart_saison.arrondi)); const [e, f] = best(fr(r.spearman.poisson, 2), fr(r.spearman.arrondi, 2), false);
+    return `<tr><td class="n">${D.ligues[c]}</td><td>${a}</td><td>${b}</td><td>${e}</td><td>${f}</td></tr>`; }).join("") + "</tbody>";
+$("nuls").innerHTML = head("", "Réel", "Poisson", "xG arrondis") + `<tbody><tr><td class="n">Points par match</td><td>${fr(T.pts_match.reel, 2)}</td><td>${fr(T.pts_match.poisson, 2)}</td><td>${fr(T.pts_match.arrondi, 2)}</td></tr>` +
+  `<tr><td class="n">Matchs nuls</td><td>${pc(T.nuls.reel)}</td><td>${pc(T.nuls.poisson)}</td><td>${pc(T.nuls.arrondi)}</td></tr>` +
+  `<tr><td class="n">Points attendus / réels</td><td>1</td><td>${fr(T.ratio.poisson, 3)}</td><td>${fr(T.ratio.arrondi, 3)}</td></tr></tbody>`;
+const P = R.prediction;
+$("pred").innerHTML = head("1re moitié de saison", "Corrélation", "Écart (pts / match)") + "<tbody>" +
+  [["Points réels", P.points], ["Poisson (xPts)", P.poisson], ["xG arrondis", P.arrondi]].map(([l, r]) => `<tr><td class="n">${l}</td><td>${fr(r.correlation, 2)}</td><td>${fr(r.ecart, 2)}</td></tr>`).join("") + "</tbody>";
+
+// ── validation du modèle d'xG ──
+$("srcxg").innerHTML = `Depuis 2024-25, les xG sont ceux de FotMob. Avant, la base n'en a pas : nous les calculons avec notre propre modèle, une régression logistique entraînée sur les ${V.tirs_app.toLocaleString("fr-FR")} tirs de 2024-25 (distance, angle de tir, tête, corner, coup franc direct, autres coups de pied arrêtés ; penaltys au taux de réussite réel). Nous n'utilisons pas les étiquettes « occasion franche » ni « contre-attaque », dont la saisie a changé au fil des saisons. Testé sur ${V.tirs_test.toLocaleString("fr-FR")} tirs qu'il n'a jamais vus (2025-26 et 2026-27), il suit FotMob de près : corrélation ${fr(V.corr_tir, 2)} tir par tir, ${fr(V.corr_equipe_match, 2)} pour les xG d'une équipe sur un match.`;
+$("valid").innerHTML = head("Tirs jamais vus", "Notre modèle", "FotMob") + "<tbody>" +
+  `<tr><td class="n">AUC (plus haut = mieux)</td><td>${fr(V.modele.auc, 3)}</td><td>${fr(V.fotmob.auc, 3)}</td></tr>` +
+  `<tr><td class="n">Log loss (plus bas = mieux)</td><td>${fr(V.modele.logloss, 3)}</td><td>${fr(V.fotmob.logloss, 3)}</td></tr>` +
+  `<tr><td class="n">Brier (plus bas = mieux)</td><td>${fr(V.modele.brier, 3)}</td><td>${fr(V.fotmob.brier, 3)}</td></tr>` +
+  `<tr><td class="n">xG totaux / buts</td><td>${fr(V.modele.ratio, 2)}</td><td>${fr(V.fotmob.ratio, 2)}</td></tr></tbody>`;
+$("calib").innerHTML = head("xG du modèle", "Tirs", "xG moyen", "Buts observés") + "<tbody>" +
+  V.calibration.map(([k, n, p, r]) => `<tr><td class="n">${k.replace("(", "").replace("]", "").replace(", ", " à ")}</td><td>${n.toLocaleString("fr-FR")}</td><td>${fr(p, 3)}</td><td>${fr(r, 3)}</td></tr>`).join("") + "</tbody>";
+$("valsaison").innerHTML = head("Saison", "Tirs", "Buts", "xG du modèle / buts") + "<tbody>" +
+  V.saisons.map(([s, n, b, r]) => `<tr><td class="n">${sais(s)}${s < "2024-2025" ? " <span class='rk'>sans xG FotMob</span>" : ""}</td><td>${n.toLocaleString("fr-FR")}</td><td>${b.toLocaleString("fr-FR")}</td><td>${fr(r, 2)}</td></tr>`).join("") + "</tbody>";
+
+// ── thème ──
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const isDark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+function paintTheme() { $("theme").innerHTML = isDark() ? `${SUN}Clair` : `${MOON}Sombre`; }
+const savedTheme = store.get("xp-theme", null); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+$("theme").onclick = () => { const t = isDark() ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("xp-theme", t); paintTheme(); };
+paintTheme();
+</script>
+</body>
+</html>

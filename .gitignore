@@ -1,0 +1,8 @@
+# données collectées (WhoScored, FotMob) : non redistribuées
+analyse/data/
+rendus/matchs_points_attendus.csv
+# logos des clubs (marques) : téléchargés à la construction de la page
+logos/
+__pycache__/
+.impeccable/
+.DS_Store

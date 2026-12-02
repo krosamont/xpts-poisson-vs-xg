@@ -1,0 +1,123 @@
+# Points attendus sur toutes les saisons où l'on peut calculer des xG (2020-21 à 2026-27, 5 grands championnats) :
+# xG FotMob quand la base les a (depuis 2024-25), sinon ceux de notre modèle (xg_modele.py, validé sur 2025-26 et 2026-27).
+# Deux méthodes : Poisson (xPts = 3 P(victoire) + P(nul)) et xG arrondis au dixième (plus haut = 3, égalité = 1).
+#   python3 xg_modele.py && python3 analyse_toutes.py -> ../rendus/resultats_toutes.md, ../rendus/site_data.json
+import json
+from math import exp, factorial
+import numpy as np, pandas as pd
+
+E = pd.read_csv("data/equipes_matchs_xg.csv", parse_dates=["match_date"])
+E["source"] = np.where(E.xg.notna() & E.xg_against.notna(), "FotMob", "modèle")
+E["xg_u"] = np.where(E.source == "FotMob", E.xg, E.xg_modele)
+E["xga_u"] = np.where(E.source == "FotMob", E.xg_against, E.xg_modele_against)
+LIG = {"premier-league": "Premier League", "laliga": "LaLiga", "serie-a": "Serie A", "bundesliga": "Bundesliga", "ligue-1": "Ligue 1"}
+FINIES = ["2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025", "2025-2026"]
+EN_COURS = "2026-2027"
+_c = {}
+
+
+def pois(l): return np.array([exp(-l) * l ** k / factorial(k) for k in range(11)])
+
+
+def probas(a, b):
+    k = (round(a, 4), round(b, 4))
+    if k not in _c:
+        M = np.outer(pois(a), pois(b)); _c[k] = (np.tril(M, -1).sum(), np.trace(M))
+    return _c[k]
+
+
+P = np.array([probas(a, b) for a, b in zip(E.xg_u, E.xga_u)])
+E["p_v"], E["p_n"] = P[:, 0], P[:, 1]
+E["poisson"] = 3 * E.p_v + E.p_n
+a, b = E.xg_u.round(1), E.xga_u.round(1)
+E["arrondi"] = np.where(a > b, 3, np.where(a < b, 0, 1))
+
+
+def classement(g):
+    """Rangs : points réels (puis différence de buts, buts), points Poisson, points arrondis."""
+    g = g.copy(); g["dif"] = g.bp - g.bc
+    ordre = g.sort_values(["reel", "dif", "bp"], ascending=False).team.tolist()
+    g["rang_reel"] = g.team.map({t: i + 1 for i, t in enumerate(ordre)})
+    g["rang_poisson"] = g.poisson.rank(ascending=False, method="first").astype(int)
+    g["rang_arrondi"] = g.arrondi.rank(ascending=False, method="first").astype(int)
+    return g
+
+
+S = (E.groupby(["competition", "season", "team"]).agg(matchs=("points", "size"), reel=("points", "sum"), poisson=("poisson", "sum"),
+     arrondi=("arrondi", "sum"), bp=("goals_for", "sum"), bc=("goals_against", "sum"), xg=("xg_u", "sum"), xga=("xga_u", "sum"),
+     source=("source", lambda s: s.mode()[0])).reset_index())
+S = pd.concat([classement(g) for _, g in S.groupby(["competition", "season"])], ignore_index=True)
+F = S[S.season.isin(FINIES)]; EF = E[E.season.isin(FINIES)]
+L = []
+
+
+def w(s=""): L.append(s)
+
+
+def resume(e, s):
+    y = np.stack([e.points == 3, e.points == 1, e.points == 0], 1).astype(float)
+    pp = np.stack([e.p_v, e.p_n, 1 - e.p_v - e.p_n], 1); pa = np.stack([e.arrondi == 3, e.arrondi == 1, e.arrondi == 0], 1).astype(float)
+    sp = lambda m: s.groupby(["competition", "season"]).apply(lambda g: g[m].rank().corr(g.reel.rank()), include_groups=False).mean()
+    return {"matchs": int(len(e) / 2), "equipes_saisons": int(len(s)),
+            "pts_match": {"reel": e.points.mean(), "poisson": e.poisson.mean(), "arrondi": e.arrondi.mean()},
+            "nuls": {"reel": (e.points == 1).mean(), "poisson": e.p_n.mean(), "arrondi": (e.arrondi == 1).mean()},
+            "ecart_saison": {"poisson": (s.poisson - s.reel).abs().mean(), "arrondi": (s.arrondi - s.reel).abs().mean()},
+            "spearman": {"poisson": sp("poisson"), "arrondi": sp("arrondi")},
+            "brier": {"poisson": ((pp - y) ** 2).sum(1).mean(), "arrondi": ((pa - y) ** 2).sum(1).mean()},
+            "ratio": {"poisson": s.poisson.sum() / s.reel.sum(), "arrondi": s.arrondi.sum() / s.reel.sum()}}
+
+
+R = {"toutes": resume(EF, F)}
+for src in ("modèle", "FotMob"):
+    R[src] = resume(EF[EF.source == src], F[F.source == src])
+R["par_saison"] = {s: resume(EF[EF.season == s], F[F.season == s]) for s in FINIES}
+R["par_championnat"] = {c: resume(EF[EF.competition == c], F[F.competition == c]) for c in LIG}
+# prédire la 2de moitié de saison
+EF = EF.sort_values(["competition", "season", "team", "match_date"])
+EF["k"] = EF.groupby(["competition", "season", "team"]).cumcount(); EF["n"] = EF.groupby(["competition", "season", "team"]).k.transform("size")
+H = EF[EF.k < EF.n / 2].groupby(["competition", "season", "team"])[["points", "poisson", "arrondi"]].mean().join(
+    EF[EF.k >= EF.n / 2].groupby(["competition", "season", "team"]).points.mean().rename("p2"))
+R["prediction"] = {c: {"correlation": float(np.corrcoef(H[c], H.p2)[0, 1]), "ecart": float((H[c] - H.p2).abs().mean())} for c in ("points", "poisson", "arrondi")}
+
+f = lambda x: f"{x:.3f}"
+w("# Poisson contre xG arrondis : toutes les saisons (2020-21 à 2025-26)"); w()
+for k in ("toutes", "modèle", "FotMob"):
+    r = R[k]
+    w(f"## {k} — {r['matchs']} matchs, {r['equipes_saisons']} équipes-saisons"); w()
+    w("| | Réel | Poisson | Arrondi |"); w("|---|---|---|---|")
+    w(f"| Points par match | {f(r['pts_match']['reel'])} | {f(r['pts_match']['poisson'])} | {f(r['pts_match']['arrondi'])} |")
+    w(f"| Nuls | {r['nuls']['reel']:.1%} | {r['nuls']['poisson']:.1%} | {r['nuls']['arrondi']:.1%} |")
+    w(f"| Écart moyen sur une saison | – | {r['ecart_saison']['poisson']:.1f} | {r['ecart_saison']['arrondi']:.1f} |")
+    w(f"| Corrélation des classements | – | {f(r['spearman']['poisson'])} | {f(r['spearman']['arrondi'])} |")
+    w(f"| Brier | – | {f(r['brier']['poisson'])} | {f(r['brier']['arrondi'])} |")
+    w(f"| Points attendus / réels | – | {f(r['ratio']['poisson'])} | {f(r['ratio']['arrondi'])} |"); w()
+w("## Par saison (écart moyen sur une saison, Poisson / arrondi)"); w()
+for s, r in R["par_saison"].items(): w(f"- {s} : {r['ecart_saison']['poisson']:.1f} / {r['ecart_saison']['arrondi']:.1f} ; classement {r['spearman']['poisson']:.3f} / {r['spearman']['arrondi']:.3f}")
+w(); w("## Par championnat"); w()
+for c, r in R["par_championnat"].items(): w(f"- {LIG[c]} : {r['ecart_saison']['poisson']:.1f} / {r['ecart_saison']['arrondi']:.1f} ; classement {r['spearman']['poisson']:.3f} / {r['spearman']['arrondi']:.3f}")
+w(); w("## Prédire la seconde moitié"); w()
+for c, r in R["prediction"].items(): w(f"- {c} : corrélation {r['correlation']:.3f}, écart {r['ecart']:.3f}")
+F2 = F.assign(e=F.reel - F.poisson)
+w(); w("## Plus gros écarts (réel - Poisson), saisons terminées"); w()
+for _, r in pd.concat([F2.nlargest(8, "e"), F2.nsmallest(8, "e")]).iterrows():
+    w(f"- {r.season} {LIG[r.competition]} {r.team} : {r.reel} réels, {r.poisson:.1f} Poisson ({r.e:+.1f}), {r.arrondi} arrondi ; rangs {r.rang_reel} / {r.rang_poisson} / {r.rang_arrondi} ({r.source})")
+open("../rendus/resultats_toutes.md", "w").write("\n".join(L) + "\n")
+
+
+def nettoie(o):
+    if isinstance(o, dict): return {k: nettoie(v) for k, v in o.items()}
+    if isinstance(o, (np.floating, float)): return round(float(o), 4)
+    if isinstance(o, (np.integer,)): return int(o)
+    return o
+
+
+tab = {}
+for (c, s), g in S.groupby(["competition", "season"]):
+    g = g.sort_values("rang_reel")
+    tab.setdefault(c, {})[s] = [[r.team, int(r.matchs), int(r.reel), round(float(r.poisson), 1), int(r.arrondi), int(r.rang_reel),
+                                 int(r.rang_poisson), int(r.rang_arrondi), round(float(r.xg), 1), round(float(r.xga), 1), int(r.bp), int(r.bc)]
+                                for r in g.itertuples()]
+site = {"ligues": LIG, "saisons": FINIES + [EN_COURS], "en_cours": EN_COURS, "source": {s: ("FotMob" if s >= "2024-2025" else "modèle") for s in FINIES + [EN_COURS]},
+        "tableaux": tab, "resume": nettoie(R)}
+json.dump(site, open("../rendus/site_data.json", "w"), ensure_ascii=False, separators=(",", ":"))
+print("\n".join(L))
