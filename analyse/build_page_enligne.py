@@ -14,14 +14,14 @@ TXT = {"fr": dict(titre="Points attendus : Poisson ou xG arrondis | Data Workers
                   carte_titre="Points attendus : Poisson ou xG arrondis ?",
                   carte=("Deux façons de transformer les xG d'un match en points : la loi de Poisson ou les xG arrondis. Comparées au vrai "
                          "classement sur 10 734 matchs des 5 grands championnats depuis 2020-21, avec notre propre modèle d'xG pour les "
-                         "saisons qui n'en ont pas, et des filtres par championnat et par saison."),
-                  kind="Data visualisation · Football", tags=["xG et points attendus", "Loi de Poisson", "Modèle d'xG", "WhoScored / FotMob"],
+                         "saisons les plus anciennes, et des filtres par championnat et par saison."),
+                  kind="Data visualisation · Football", tags=["xG et points attendus", "Loi de Poisson", "Modèle d'xG", "Classements interactifs"],
                   go="Voir le comparatif →", voir="Voir le projet →", sport="Sport", lignee="← dans la lignée de",
-                  aria="Vrai classement et classement selon les points attendus, équipe par équipe", pied="modèle d'xG Data Workers"),
+                  aria="Vrai classement et classement selon les points attendus, équipe par équipe", pied="Calculs et modèle d'xG : Data Workers"),
        "en": dict(titre=T.TITRE, desc=T.DESC, carte_titre="Expected points: Poisson or rounded xG?", carte=T.CARTE,
-                  kind="Data visualisation · Football", tags=["xG and expected points", "Poisson distribution", "xG model", "WhoScored / FotMob"],
+                  kind="Data visualisation · Football", tags=["xG and expected points", "Poisson distribution", "xG model", "Interactive tables"],
                   go="See the comparison →", voir="See the project →", sport="Sport", lignee="← following",
-                  aria="Real table and table by expected points, team by team", pied="Data Workers xG model")}
+                  aria="Real table and table by expected points, team by team", pied="Calculations and xG model: Data Workers")}
 modele = open("page_modele.html", encoding="utf-8").read()
 mon_css = modele.split("/*__CSS_CHARTE__*/", 1)[1].split("</style>", 1)[0]
 contenu = modele.split('<nav class="dwtop"', 1)[1].split("</nav>", 1)[1].split("</main>", 1)[0]
@@ -59,7 +59,7 @@ for lg in ("fr", "en"):
         nav = re.search(r'<nav class="sitenav">.*?</nav>', corps, re.S).group(0)
         nav = re.sub(r'(<a class="switch theme-switch" href=")[^"]*(")', rf'\g<1>{autre_theme}\g<2>', nav)
         pied = re.search(r'<footer class="sitefoot">.*?</footer>', corps, re.S).group(0)
-        pied = re.sub(r"(WhoScored × FotMob)", rf"\1 · {t['pied']}", pied)
+        pied = re.sub(r"(Données|Data) WhoScored × FotMob", t["pied"], pied)              # pas de source de données nommée (02/12/2026)
         page = (tete + styles + f"<style>{mon_css}</style>\n</head>\n<body>\n{fond}\n{langue}\n<main>\n{nav}\n{c_html}</main>\n{pied}\n"
                 f"<script>{donnees(c_js)}</script>\n</body>\n</html>\n")
         os.makedirs(f"{EN}{ici}", exist_ok=True); open(f"{EN}{ici}index.html", "w", encoding="utf-8").write(page)
@@ -71,7 +71,9 @@ for lg in ("fr", "en"):
         f = f"{EN}{base}/projet/{c}index.html"
         if os.path.exists(f):
             s = open(f, encoding="utf-8").read()
-            if f'id="p-sport-football-{NOM}"' not in s:
+            i = s.find(f'<article class="carte" id="p-sport-football-{NOM}"')
+            if i >= 0: s = s[:i] + s[s.find("</article>", i) + len("</article>"):]
+            if True:
                 ref = s.find('<article class="carte" id="p-sport-football-xt-ligue1"')
                 if ref < 0: ref = s.find('<article class="carte" id="p-sport-football-penaltys"')
                 fin = s.find("</article>", ref) + len("</article>"); bloc = s[ref:fin]
@@ -85,7 +87,9 @@ for lg in ("fr", "en"):
         f = f"{EN}{base}/projet/liste/{c}index.html"
         if os.path.exists(f):
             s = open(f, encoding="utf-8").read()
-            if f'href="{url(lg, clair)}"' not in s:
+            i = s.find(f'<a class="card" href="{url(lg, clair)}">')
+            if i >= 0: s = s[:i] + s[s.find("</a>\n    ", i) + len("</a>\n    "):]
+            if True:
                 ref = s.find(f'<a class="card" href="{url(lg, clair, "penaltys")}"')
                 tags = "".join(f"<span>{x}</span>" for x in t["tags"])
                 carte = (f'<a class="card" href="{url(lg, clair)}">\n      <div class="thumb" style="background-image:url(\'{img}\')" role="img" aria-label="{t["aria"]}"></div>\n'

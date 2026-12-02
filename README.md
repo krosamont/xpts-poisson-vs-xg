@@ -3,7 +3,7 @@
 Deux façons de transformer les xG (expected goals) d'un match en points attendus, comparées au vrai classement sur
 **10 734 matchs** des 5 grands championnats (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1), de 2020-21 à 2025-26.
 
-- **xG arrondis** : les xG des deux équipes arrondis au dixième ; la plus haute prend 3 points, l'autre 0, égalité = 1.
+- **xG arrondis** : les xG des deux équipes arrondis à l'entier le plus proche, comme un score ; plus de buts = 3 points, égalité = 1.
 - **Loi de Poisson** : les xG d'une équipe sont la moyenne de ses buts ; P(k buts) = e^(−xG) × xG^k / k!. On croise
   les deux équipes (scores de 0-0 à 10-10, buts indépendants), puis points attendus (xPts) = 3 × P(victoire) + P(nul).
 
@@ -14,24 +14,24 @@ Article de blog : [Ton équipe a-t-elle eu de la chance ? La bonne façon de com
 
 Ce dépôt publie les résultats de la Ligue 1 sur ses 3 dernières saisons terminées ([rendus/ligue1_3_saisons/](rendus/ligue1_3_saisons/) : le classement de chaque saison avec les points réels, les points attendus des deux méthodes et les rangs). La page du site couvre les 5 championnats depuis 2020-21.
 
-918 matchs, 54 équipes-saisons. xG : 2023-2024 modèle Data Workers, 2024-2025 FotMob, 2025-2026 FotMob.
+918 matchs, 54 équipes-saisons. xG arrondis : à l'entier le plus proche.
 
 | | Réel | Poisson | xG arrondis |
 |---|---|---|---|
-| Points par match | 1.381 | 1.387 | 1.486 |
-| Matchs nuls | 23.7% | 22.4% | 2.8% |
-| Écart moyen avec les points réels, sur une saison | – | 5.8 | 7.6 |
-| Corrélation avec le vrai classement | – | 0.924 | 0.869 |
-| Points attendus / réels | – | 1.004 | 1.076 |
-| Prédire la 2de moitié de saison (corrélation ; points réels : 0.673) | – | 0.698 | 0.622 |
+| Points par match | 1.381 | 1.387 | 1.335 |
+| Matchs nuls | 23.7% | 22.4% | 33.0% |
+| Écart moyen avec les points réels, sur une saison | – | 5.8 | 6.4 |
+| Corrélation avec le vrai classement | – | 0.924 | 0.901 |
+| Points attendus / réels | – | 1.004 | 0.966 |
+| Prédire la 2de moitié de saison (corrélation ; points réels : 0.673) | – | 0.698 | 0.677 |
 
 Par saison (écart moyen sur une saison, Poisson / xG arrondis ; corrélation avec le vrai classement) :
 
-- 2023-2024 : 5.5 / 7.1 ; 0.911 / 0.872
-- 2024-2025 : 5.8 / 9.4 ; 0.896 / 0.845
-- 2025-2026 : 6.1 / 6.4 ; 0.965 / 0.891
+- 2023-2024 : 5.5 / 6.2 ; 0.911 / 0.868
+- 2024-2025 : 5.8 / 7.6 ; 0.896 / 0.928
+- 2025-2026 : 6.1 / 5.2 ; 0.965 / 0.906
 
-Poisson colle mieux au vrai classement chaque saison, ne gonfle pas les points (les xG arrondis en donnent 7,6 % de trop, faute de voir les nuls) et prédit mieux la seconde moitié de saison que les points réellement pris.
+Sur les 5 championnats (2020-21 à 2025-26), l'écart de points sur une saison est presque une égalité (7,1 avec Poisson, 7,0 avec les xG arrondis), mais Poisson classe mieux les équipes dans chaque saison et chaque championnat, voit les nuls (23,6 % contre 35,1 % ; 25,4 % en vrai) et prédit mieux la seconde moitié de saison (0,73 contre 0,70 ; vrais points : 0,69).
 
 ## Les xG avant 2024-25 : notre modèle
 

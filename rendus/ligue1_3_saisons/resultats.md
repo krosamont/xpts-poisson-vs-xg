@@ -1,18 +1,18 @@
-# Ligue 1, 2023-2024, 2024-2025, 2025-2026 : Poisson contre xG arrondis
+# Ligue 1, 2023-2024, 2024-2025, 2025-2026 : Poisson contre xG arrondis à l'entier
 
-918 matchs, 54 équipes-saisons. xG : 2023-2024 modèle Data Workers, 2024-2025 FotMob, 2025-2026 FotMob.
+918 matchs, 54 équipes-saisons. xG arrondis : à l'entier le plus proche.
 
 | | Réel | Poisson | xG arrondis |
 |---|---|---|---|
-| Points par match | 1.381 | 1.387 | 1.486 |
-| Matchs nuls | 23.7% | 22.4% | 2.8% |
-| Écart moyen avec les points réels, sur une saison | – | 5.8 | 7.6 |
-| Corrélation avec le vrai classement | – | 0.924 | 0.869 |
-| Points attendus / réels | – | 1.004 | 1.076 |
-| Prédire la 2de moitié de saison (corrélation ; points réels : 0.673) | – | 0.698 | 0.622 |
+| Points par match | 1.381 | 1.387 | 1.335 |
+| Matchs nuls | 23.7% | 22.4% | 33.0% |
+| Écart moyen avec les points réels, sur une saison | – | 5.8 | 6.4 |
+| Corrélation avec le vrai classement | – | 0.924 | 0.901 |
+| Points attendus / réels | – | 1.004 | 0.966 |
+| Prédire la 2de moitié de saison (corrélation ; points réels : 0.673) | – | 0.698 | 0.677 |
 
 Par saison (écart moyen sur une saison, Poisson / xG arrondis ; corrélation avec le vrai classement) :
 
-- 2023-2024 : 5.5 / 7.1 ; 0.911 / 0.872
-- 2024-2025 : 5.8 / 9.4 ; 0.896 / 0.845
-- 2025-2026 : 6.1 / 6.4 ; 0.965 / 0.891
+- 2023-2024 : 5.5 / 6.2 ; 0.911 / 0.868
+- 2024-2025 : 5.8 / 7.6 ; 0.896 / 0.928
+- 2025-2026 : 6.1 / 5.2 ; 0.965 / 0.906

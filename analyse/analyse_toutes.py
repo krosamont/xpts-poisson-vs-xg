@@ -1,6 +1,6 @@
 # Points attendus sur toutes les saisons où l'on peut calculer des xG (2020-21 à 2026-27, 5 grands championnats) :
 # xG FotMob quand la base les a (depuis 2024-25), sinon ceux de notre modèle (xg_modele.py, validé sur 2025-26 et 2026-27).
-# Deux méthodes : Poisson (xPts = 3 P(victoire) + P(nul)) et xG arrondis au dixième (plus haut = 3, égalité = 1).
+# Deux méthodes : Poisson (xPts = 3 P(victoire) + P(nul)) et xG arrondis à l'entier (plus de buts « arrondis » = 3, égalité = 1).
 #   python3 xg_modele.py && python3 analyse_toutes.py -> ../rendus/resultats_toutes.md, ../rendus/site_data.json
 import json
 from math import exp, factorial
@@ -29,7 +29,7 @@ def probas(a, b):
 P = np.array([probas(a, b) for a, b in zip(E.xg_u, E.xga_u)])
 E["p_v"], E["p_n"] = P[:, 0], P[:, 1]
 E["poisson"] = 3 * E.p_v + E.p_n
-a, b = E.xg_u.round(1), E.xga_u.round(1)
+a, b = np.floor(E.xg_u + .5), np.floor(E.xga_u + .5)        # arrondi à l'entier le plus proche (0,5 vers le haut)
 E["arrondi"] = np.where(a > b, 3, np.where(a < b, 0, 1))
 
 
@@ -77,6 +77,15 @@ EF = EF.sort_values(["competition", "season", "team", "match_date"])
 EF["k"] = EF.groupby(["competition", "season", "team"]).cumcount(); EF["n"] = EF.groupby(["competition", "season", "team"]).k.transform("size")
 H = EF[EF.k < EF.n / 2].groupby(["competition", "season", "team"])[["points", "poisson", "arrondi"]].mean().join(
     EF[EF.k >= EF.n / 2].groupby(["competition", "season", "team"]).points.mean().rename("p2"))
+# le modèle d'xG suffit-il ? sur 2024-25 et 2025-26, points attendus (Poisson) avec nos xG et avec les xG de référence
+_v = E[E.season.isin(["2024-2025", "2025-2026"]) & E.xg.notna() & E.xg_against.notna()].copy()
+_v["p_ref"] = [3 * probas(x, y)[0] + probas(x, y)[1] for x, y in zip(_v.xg, _v.xg_against)]
+_v["p_mod"] = [3 * probas(x, y)[0] + probas(x, y)[1] for x, y in zip(_v.xg_modele, _v.xg_modele_against)]
+_t = _v.groupby(["competition", "season", "team"])[["points", "p_ref", "p_mod"]].sum()
+R["robustesse"] = {"matchs": int(len(_v) / 2), "corr_match": float(np.corrcoef(_v.p_mod, _v.p_ref)[0, 1]),
+    "corr_saison": float(np.corrcoef(_t.p_mod, _t.p_ref)[0, 1]), "ecart_saison": float((_t.p_mod - _t.p_ref).abs().mean()),
+    "ecart_rang": float(_t.groupby(level=[0, 1]).apply(lambda g: (g.p_mod.rank(ascending=False) - g.p_ref.rank(ascending=False)).abs().mean()).mean()),
+    "ecart_reel_ref": float((_t.p_ref - _t.points).abs().mean()), "ecart_reel_mod": float((_t.p_mod - _t.points).abs().mean())}
 R["prediction"] = {c: {"correlation": float(np.corrcoef(H[c], H.p2)[0, 1]), "ecart": float((H[c] - H.p2).abs().mean())} for c in ("points", "poisson", "arrondi")}
 
 # grille pour les filtres de la page : championnat (« tous » ou un seul) x saison (« toutes » les terminées ou une seule)
@@ -138,8 +147,9 @@ for (c, s), g in S.groupby(["competition", "season"]):
 # la page ne montre que les saisons terminées (demandé le 02/12/2026) : la saison en cours reste dans les calculs, pas sur la page
 tab = {c: {s: v for s, v in d.items() if s != EN_COURS} for c, d in tab.items()}
 GRILLE_SITE = {k: v for k, v in GRILLE.items() if not k.endswith("|" + EN_COURS)}
-site = {"ligues": LIG, "saisons": FINIES, "en_cours": None, "source": {s: ("FotMob" if s >= "2024-2025" else "modèle") for s in FINIES},
-        "tableaux": tab, "resume": nettoie(R), "grille": nettoie(GRILLE_SITE)}
+# la page ne nomme pas les sources des xG (demandé le 02/12/2026) : ni « source », ni résumés par source
+R_SITE = {k: v for k, v in R.items() if k not in ("modèle", "FotMob")}
+site = {"ligues": LIG, "saisons": FINIES, "en_cours": None, "tableaux": tab, "resume": nettoie(R_SITE), "grille": nettoie(GRILLE_SITE)}
 json.dump(site, open("../rendus/site_data.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("\n".join(L))
 
@@ -154,8 +164,8 @@ s3.assign(poisson=s3.poisson.round(1), xg=s3.xg.round(1), xga=s3.xga.round(1))[
     ["season", "team", "matchs", "reel", "poisson", "arrondi", "rang_reel", "rang_poisson", "rang_arrondi", "bp", "bc", "xg", "xga", "source"]
 ].sort_values(["season", "rang_reel"]).to_csv(GH + "classements.csv", index=False)
 par = {s: resume(e3[e3.season == s], s3[s3.season == s]) for s in TROIS}
-M = ["# Ligue 1, " + ", ".join(TROIS) + " : Poisson contre xG arrondis", "",
-     f"{r3['matchs']} matchs, {r3['equipes_saisons']} équipes-saisons. xG : " + ", ".join(f"{s} {'FotMob' if s >= '2024-2025' else 'modèle Data Workers'}" for s in TROIS) + ".", "",
+M = ["# Ligue 1, " + ", ".join(TROIS) + " : Poisson contre xG arrondis à l'entier", "",
+     f"{r3['matchs']} matchs, {r3['equipes_saisons']} équipes-saisons. xG arrondis : à l'entier le plus proche.", "",
      "| | Réel | Poisson | xG arrondis |", "|---|---|---|---|",
      f"| Points par match | {r3['pts_match']['reel']:.3f} | {r3['pts_match']['poisson']:.3f} | {r3['pts_match']['arrondi']:.3f} |",
      f"| Matchs nuls | {r3['nuls']['reel']:.1%} | {r3['nuls']['poisson']:.1%} | {r3['nuls']['arrondi']:.1%} |",
