@@ -8,6 +8,7 @@ Deux façons de transformer les xG (expected goals) d'un match en points attendu
   les deux équipes (scores de 0-0 à 10-10, buts indépendants), puis points attendus (xPts) = 3 × P(victoire) + P(nul).
 
 Page interactive : [data-workers.com/projet/points-attendus](https://www.data-workers.com/projet/points-attendus/) ([English](https://www.data-workers.com/en/projet/points-attendus/)).
+Article de blog : [Ton équipe a-t-elle eu de la chance ? La bonne façon de compter les points attendus](https://www.data-workers.com/article.html?p=points-attendus-poisson-ou-xg-arrondis) ([English](https://www.data-workers.com/en/article.html?p=points-attendus-poisson-ou-xg-arrondis)).
 
 ## Résultats : Ligue 1, 3 dernières saisons (2023-24 à 2025-26)
 
