@@ -334,7 +334,7 @@ function tout() {
 
 // ── fiabilité du modèle d'xG ──
 const RB = D.resume.robustesse;
-$("srcxg").innerHTML = `Pour les saisons les plus anciennes, les xG sont calculés avec notre propre modèle, entraîné sur ${V.tirs_app.toLocaleString("fr-FR")} tirs : distance, angle de tir, tête, corner, coup franc direct, autres coups de pied arrêtés, et les penaltys à leur taux de réussite. Ce qui compte ici, ce n'est pas chaque tir, ce sont les points attendus qui en sortent : sur ${RB.matchs.toLocaleString("fr-FR")} matchs, nos xG donnent presque les mêmes points attendus que des xG de référence.`;
+$("srcxg").innerHTML = `Pour les saisons les plus anciennes, les xG sont calculés avec notre propre modèle (XGBoost, des arbres de décision) : distance, angle de tir, tête, corner, coup franc direct, autres coups de pied arrêtés, et les penaltys à leur taux de réussite. Pour estimer une saison, six modèles sont entraînés sur les autres saisons, puis on fait la moyenne de leurs xG : aucun n'a vu les buts de la saison estimée. Ce qui compte ici, ce n'est pas chaque tir, ce sont les points attendus qui en sortent : sur ${RB.matchs.toLocaleString("fr-FR")} matchs, nos xG donnent presque les mêmes points attendus que des xG de référence.`;
 $("robust").innerHTML = head("Points attendus (Poisson)", "Nos xG / xG de référence") + "<tbody>" +
   `<tr><td class="n">Corrélation, match par match</td><td>${fr(RB.corr_match, 2)}</td></tr>` +
   `<tr><td class="n">Corrélation, sur une saison</td><td>${fr(RB.corr_saison, 2)}</td></tr>` +

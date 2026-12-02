@@ -6,7 +6,10 @@ logos/
 __pycache__/
 .impeccable/
 .DS_Store
-# version publique : seulement la Ligue 1, 3 dernières saisons (rendus/ligue1_3_saisons/) et les coefficients du modèle
+# version publique : la Ligue 1 sur 3 saisons (rendus/ligue1_3_saisons/), les coefficients de la logistique et les comparaisons de modèles d'xG
 rendus/*
 !rendus/ligue1_3_saisons/
 !rendus/modele_xg.json
+.venv/
+!rendus/comparaison_xg.md
+!rendus/comparaison_fotmob.md

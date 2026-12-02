@@ -18,40 +18,50 @@ Ce dépôt publie les résultats de la Ligue 1 sur ses 3 dernières saisons term
 
 | | Réel | Poisson | xG arrondis |
 |---|---|---|---|
-| Points par match | 1.381 | 1.387 | 1.335 |
-| Matchs nuls | 23.7% | 22.4% | 33.0% |
-| Écart moyen avec les points réels, sur une saison | – | 5.8 | 6.4 |
-| Corrélation avec le vrai classement | – | 0.924 | 0.901 |
-| Points attendus / réels | – | 1.004 | 0.966 |
-| Prédire la 2de moitié de saison (corrélation ; points réels : 0.673) | – | 0.698 | 0.677 |
+| Points par match | 1.381 | 1.388 | 1.341 |
+| Matchs nuls | 23.7% | 22.3% | 31.8% |
+| Écart moyen avec les points réels, sur une saison | – | 5.8 | 6.3 |
+| Corrélation avec le vrai classement | – | 0.925 | 0.908 |
+| Points attendus / réels | – | 1.005 | 0.971 |
+| Prédire la 2de moitié de saison (corrélation ; points réels : 0.673) | – | 0.695 | 0.663 |
 
 Par saison (écart moyen sur une saison, Poisson / xG arrondis ; corrélation avec le vrai classement) :
 
-- 2023-2024 : 5.5 / 6.2 ; 0.911 / 0.868
+- 2023-2024 : 5.6 / 6.2 ; 0.915 / 0.890
 - 2024-2025 : 5.8 / 7.6 ; 0.896 / 0.928
 - 2025-2026 : 6.1 / 5.2 ; 0.965 / 0.906
 
-Sur les 5 championnats (2020-21 à 2025-26), l'écart de points sur une saison est presque une égalité (7,1 avec Poisson, 7,0 avec les xG arrondis), mais Poisson classe mieux les équipes dans chaque saison et chaque championnat, voit les nuls (23,6 % contre 35,1 % ; 25,4 % en vrai) et prédit mieux la seconde moitié de saison (0,73 contre 0,70 ; vrais points : 0,69).
+Sur les 5 championnats (2020-21 à 2025-26), l'écart de points sur une saison est presque une égalité (7,1 points pour les deux méthodes), mais Poisson classe mieux les équipes dans chaque saison et dans 4 championnats sur 5 (égalité en Premier League), voit les nuls (23,4 % contre 34,3 % ; 25,4 % en vrai) et prédit mieux la seconde moitié de saison (0,73 contre 0,70 ; vrais points : 0,69).
 
-## Les xG avant 2024-25 : notre modèle
+## Les xG avant 2024-25 : notre modèle (XGBoost)
 
 La base n'a les xG FotMob que depuis 2024-25. Pour 2020-21 à 2023-24, les xG viennent d'un modèle maison
-([analyse/xg_modele.py](analyse/xg_modele.py)) : une régression logistique (numpy, méthode de Newton) entraînée sur les
-43 665 tirs de 2024-25, avec des caractéristiques stables d'une saison à l'autre : distance, angle de tir, tête, corner,
-coup franc direct, autre coup de pied arrêté, touche. Les penaltys valent leur taux de réussite (0,789). Les étiquettes
-Opta « occasion franche » et « contre-attaque » sont écartées : leur saisie change avec les saisons (16 % puis 18 % des
-tirs pour la première, 3 % puis 8 % pour la seconde).
+([analyse/compare_xg.py](analyse/compare_xg.py), méthode « moyenne ») : du gradient boosting XGBoost sur des
+caractéristiques stables d'une saison à l'autre (distance, angle de tir, écarts au but, tête, corner, coup franc direct,
+autre coup de pied arrêté, touche), avec des contraintes de sens (la probabilité baisse avec la distance et monte avec
+l'angle). Les penaltys valent le taux de réussite des saisons d'entraînement. Les étiquettes « occasion franche » et
+« contre-attaque » sont écartées : leur saisie change avec les saisons.
 
-Validation sur 60 843 tirs jamais vus (2025-26 et 2026-27) : AUC 0,778 (FotMob 0,814), calibration fidèle dans toutes
-les tranches, corrélation avec FotMob de 0,85 tir par tir et 0,92 pour les xG d'une équipe sur un match ; sur les
-saisons sans xG, le total d'xG suit le total de buts à 1 à 5 % près. Coefficients : [rendus/modele_xg.json](rendus/modele_xg.json).
+Pour estimer une saison S, on la met de côté. Pour chacune des 6 autres saisons T, un modèle est entraîné sur les
+5 saisons restantes (ni S ni T), T servant à arrêter l'entraînement au bon moment ; les xG de S sont la moyenne des
+6 modèles. Aucun modèle n'a vu les buts de S. 42 modèles au total.
+
+Quatre méthodes ont été comparées ([rendus/comparaison_xg.md](rendus/comparaison_xg.md),
+[rendus/comparaison_fotmob.md](rendus/comparaison_fotmob.md)) : régression logistique entraînée sur 2024-25, XGBoost
+une saison laissée de côté, XGBoost « moyenne », XGBoost avec bagging. Les trois XGBoost font mieux que la logistique
+(AUC 0,800 contre 0,786 sur toutes les saisons) et sont à égalité entre eux. FotMob reste meilleur tir par tir
+(AUC 0,813 contre 0,794 sur 2025-26) ; sur une saison, les points attendus de nos xG et de FotMob ont une corrélation
+de 0,98 (1,6 point d'écart, 0,9 place).
 
 ## Refaire l'étude
 
 ```bash
 cd analyse
 # 1. exports depuis la base foot (voir export.sql) -> data/tirs.csv, data/equipes_matchs.csv, data/logos_equipes.csv
-python3 xg_modele.py        # modèle d'xG et validation -> data/equipes_matchs_xg.csv, ../rendus/validation*.{md,json}
+python3 xg_modele.py        # régression logistique (comparaison) -> data/tirs_xg.csv, data/equipes_matchs_xg.csv
+../.venv/bin/python compare_xg.py     # 4 méthodes d'xG (XGBoost) -> data/tirs_xg4.csv, ../rendus/comparaison_xg.md
+../.venv/bin/python compare_ref.py     # face aux xG FotMob et aux vrais résultats -> ../rendus/comparaison_fotmob.md
+../.venv/bin/python adopte_xgboost.py  # retient XGBoost « moyenne » -> data/equipes_matchs_xg.csv, ../rendus/validation.json
 python3 analyse_toutes.py   # les deux méthodes, toutes les saisons -> ../rendus/ (page) et ../rendus/ligue1_3_saisons/ (ce dépôt)
 python3 build_page.py       # page autonome + logos (DW_SITE = dossier du site data-workers.com)
 python3 build_page_enligne.py   # la page au format du site en ligne (projet/points-attendus/ et sa version claire,
@@ -59,7 +69,7 @@ python3 build_page_enligne.py   # la page au format du site en ligne (projet/poi
 python3 analyse.py          # première étude : 2024-25 et 2025-26 seulement, xG FotMob (../rendus/resultats.md)
 ```
 
-Dépendances : Python 3, numpy, pandas, Pillow (logos), curl.
+Dépendances : Python 3, numpy, pandas, xgboost, Pillow (logos), curl.
 
 Les données d'origine (tirs WhoScored, xG FotMob) ne sont pas publiées ici ; [analyse/export.sql](analyse/export.sql)
 donne les requêtes qui les produisent depuis la base foot du projet
@@ -68,9 +78,9 @@ téléchargés à la construction de la page et non versionnés.
 
 ## Limites
 
-- Poisson suppose les buts des deux équipes indépendants ; les nuls sont un peu sous-estimés (23,6 % contre 25,4 %).
+- Poisson suppose les buts des deux équipes indépendants ; les nuls sont un peu sous-estimés (23,4 % contre 25,4 %).
 - Les xG totaux d'un match résument mal une grosse occasion contre dix petites.
-- Avant 2024-25, notre modèle ignore la position des défenseurs et du gardien : un peu moins précis que FotMob.
+- Avant 2024-25, notre modèle ignore la position des défenseurs et du gardien : moins précis que FotMob tir par tir.
 - Les xPts disent ce qu'auraient rapporté les occasions en moyenne, pas qui aurait dû gagner un match précis.
 
 Data Workers · [data-workers.com](https://www.data-workers.com) · code sous licence MIT.
