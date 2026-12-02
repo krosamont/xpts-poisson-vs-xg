@@ -45,7 +45,9 @@ cd analyse
 # 1. exports depuis la base foot (voir export.sql) -> data/tirs.csv, data/equipes_matchs.csv, data/logos_equipes.csv
 python3 xg_modele.py        # modèle d'xG et validation -> data/equipes_matchs_xg.csv, ../rendus/validation*.{md,json}
 python3 analyse_toutes.py   # les deux méthodes, toutes les saisons -> ../rendus/resultats_toutes.md, site_data.json
-python3 build_page.py       # la page web (DW_SITE = dossier du site data-workers.com)
+python3 build_page.py       # page autonome + logos (DW_SITE = dossier du site data-workers.com)
+python3 build_page_enligne.py   # la page au format du site en ligne (projet/points-attendus/ et sa version claire,
+                                # cartes dans projet/ et projet/liste/) ; DW_ENLIGNE = copie locale du site en ligne
 python3 analyse.py          # première étude : 2024-25 et 2025-26 seulement, xG FotMob (../rendus/resultats.md)
 ```
 

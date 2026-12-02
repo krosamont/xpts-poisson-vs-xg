@@ -186,7 +186,9 @@ const logoSvg = (t, x, y, s = 18) => LG[t] ? `<image href="${LG[t]}" x="${x}" y=
   `<circle cx="${x + s / 2}" cy="${y}" r="${s / 2}" fill="var(--panel2)" stroke="var(--line)"/><text x="${x + s / 2}" y="${y + 3.5}" text-anchor="middle" style="font:700 8px var(--body);fill:var(--muted)">${init(t)}</text>`;
 const logoImg = t => LG[t] ? `<img src="${LG[t]}" alt="" width="20" height="20" loading="lazy">` : `<span class="ini">${init(t)}</span>`;
 const DEF = {lig: "tous", sai: "toutes"};
-let F = {lig: store.get("xp-lig2", DEF.lig), sai: store.get("xp-sai2", DEF.sai)}, vs = store.get("xp-vs", 6), tri = [5, 1];
+// filtres : ceux du lien (?lig=ligue-1&sai=2025-2026, pour partager une vue), sinon les derniers choisis
+const Q = new URLSearchParams(location.search);
+let F = {lig: Q.get("lig") || store.get("xp-lig2", DEF.lig), sai: Q.get("sai") || store.get("xp-sai2", DEF.sai)}, vs = store.get("xp-vs", 6), tri = [5, 1];
 if (!D.grille[`${F.lig}|${F.sai}`]) F = {...DEF};
 const G = () => D.grille[`${F.lig}|${F.sai}`];
 const nomSel = () => `${F.lig === "tous" ? "5 championnats" : D.ligues[F.lig]} · ${F.sai === "toutes" ? "2020-21 à 2025-26" : sais(F.sai) + (F.sai === D.en_cours ? " (en cours)" : "")}`;
@@ -195,7 +197,8 @@ const nomSel = () => `${F.lig === "tous" ? "5 championnats" : D.ligues[F.lig]} �
 $("f-lig").innerHTML = `<button class="chip" data-l="tous">Tous</button>` + Object.entries(D.ligues).map(([k, v]) => `<button class="chip" data-l="${k}">${v}</button>`).join("");
 $("f-sai").innerHTML = `<button class="chip" data-s="toutes">Toutes <small>2020-26</small></button>` +
   D.saisons.map(s => `<button class="chip" data-s="${s}">${sais(s)}${s === D.en_cours ? " <small>en cours</small>" : ""}</button>`).join("");
-const choisir = (l, s) => { if (l) F.lig = l; if (s) F.sai = s; store.set("xp-lig2", F.lig); store.set("xp-sai2", F.sai); tout(); };
+const choisir = (l, s) => { if (l) F.lig = l; if (s) F.sai = s; store.set("xp-lig2", F.lig); store.set("xp-sai2", F.sai);
+  try { history.replaceState(null, "", `?lig=${F.lig}&sai=${F.sai}${location.hash}`); } catch (e) {} tout(); };
 $("f-lig").onclick = e => { const b = e.target.closest("[data-l]"); if (b) choisir(b.dataset.l, null); };
 $("f-sai").onclick = e => { const b = e.target.closest("[data-s]"); if (b) choisir(null, b.dataset.s); };
 $("reset").onclick = () => choisir(DEF.lig, DEF.sai);
@@ -248,7 +251,7 @@ function tableau() {
     `<tr><td class="n rk">${r[5]}</td><td class="n team" title="${r[0]}">${logoImg(r[0])}${r[0]}</td><td><b>${r[2]}</b></td><td>${fr(r[3])}${ecart(r[3], r[2])}</td><td>${r[4]}${ecart(r[4], r[2])}</td>` +
     `<td class="rk">${fleche(r[5], r[6])}</td><td class="rk">${fleche(r[5], r[7])}</td></tr>`).join("");
   const e1 = R.reduce((s, r) => s + Math.abs(r[3] - r[2]), 0) / R.length, e2 = R.reduce((s, r) => s + Math.abs(r[4] - r[2]), 0) / R.length;
-  $("tabnote").innerHTML = `${R[0][1]} matchs par équipe. Les écarts entre parenthèses se lisent par rapport aux vrais points : <span class="up">vert</span>, l'équipe a pris moins que ses occasions ne valaient. <b>Classement xG</b> : le rang de l'équipe avec ses points attendus, <span class="up">▲</span> s'il est meilleur que son vrai rang. Écart moyen ici : Poisson <b>${fr(e1)}</b> points, xG arrondis <b>${fr(e2)}</b>. Clique sur un en-tête pour trier.`;
+  $("tabnote").innerHTML = `${R[0][1]} matchs par équipe. Entre parenthèses, points attendus moins vrais points : <span class="up">(+)</span> l'équipe a pris moins que ses occasions ne valaient, <span class="down">(−)</span> plus. <b>Classement xG</b> : le rang de l'équipe avec ses points attendus, <span class="up">▲</span> s'il est meilleur que son vrai rang. Écart moyen ici : Poisson <b>${fr(e1)}</b> points, xG arrondis <b>${fr(e2)}</b>. Clique sur un en-tête pour trier.`;
 }
 function pente() {
   document.querySelectorAll("#vs button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === vs));
@@ -272,7 +275,7 @@ function pente() {
     t.onclick = () => { const on = t.classList.contains("on"); sv.querySelectorAll(".t.on").forEach(x => x.classList.remove("on")); sv.classList.toggle("focus", !on); if (!on) t.classList.add("on"); };
   });
   const m = R.map(r => r[5] - r[vs]), gr = R[m.indexOf(Math.max(...m))], pe = R[m.indexOf(Math.min(...m))];
-  $("pentenote").innerHTML = `À gauche le vrai classement, à droite celui qu'auraient donné les occasions. <span class="up">Vert</span> : l'équipe serait mieux classée (au moins 3 places) ; <span class="down">rouge</span> : moins bien. ` +
+  $("pentenote").innerHTML = `À gauche le vrai classement, à droite celui qu'auraient donné les occasions. Trait <span class="up">■</span> : l'équipe serait mieux classée (au moins 3 places) ; trait <span class="down">■</span> : moins bien. ` +
     `Ici, ${gr[0]} gagne le plus (${rg(gr[5])} → ${rg(gr[vs])}) et ${pe[0]} perd le plus (${rg(pe[5])} → ${rg(pe[vs])}). Survole ou touche une équipe pour suivre sa ligne.`;
 }
 let _rs; addEventListener("resize", () => { clearTimeout(_rs); _rs = setTimeout(() => rows() && pente(), 150); });
