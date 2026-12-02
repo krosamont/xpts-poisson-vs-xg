@@ -185,10 +185,10 @@ const init = t => t.replace(/^(AC|SD|FC|AS|SC|US|RC|OGC) /, "").split(/[ -]/).fi
 const logoSvg = (t, x, y, s = 18) => LG[t] ? `<image href="${LG[t]}" x="${x}" y="${y - s / 2}" width="${s}" height="${s}"/>` :
   `<circle cx="${x + s / 2}" cy="${y}" r="${s / 2}" fill="var(--panel2)" stroke="var(--line)"/><text x="${x + s / 2}" y="${y + 3.5}" text-anchor="middle" style="font:700 8px var(--body);fill:var(--muted)">${init(t)}</text>`;
 const logoImg = t => LG[t] ? `<img src="${LG[t]}" alt="" width="20" height="20" loading="lazy">` : `<span class="ini">${init(t)}</span>`;
-const DEF = {lig: "tous", sai: "toutes"};
-// filtres : ceux du lien (?lig=ligue-1&sai=2025-2026, pour partager une vue), sinon les derniers choisis
+const DEF = {lig: "ligue-1", sai: D.saisons[D.saisons.length - 1]};   // par défaut : la Ligue 1, dernière saison terminée
+// filtres : ceux du lien (?lig=ligue-1&sai=2025-2026, pour partager une vue), sinon d'office la Ligue 1, dernière saison
 const Q = new URLSearchParams(location.search);
-let F = {lig: Q.get("lig") || store.get("xp-lig2", DEF.lig), sai: Q.get("sai") || store.get("xp-sai2", DEF.sai)}, vs = store.get("xp-vs", 6), tri = [5, 1];
+let F = {lig: Q.get("lig") || DEF.lig, sai: Q.get("sai") || DEF.sai}, vs = store.get("xp-vs", 6), tri = [5, 1];
 if (!D.grille[`${F.lig}|${F.sai}`]) F = {...DEF};
 const G = () => D.grille[`${F.lig}|${F.sai}`];
 const nomSel = () => `${F.lig === "tous" ? "5 championnats" : D.ligues[F.lig]} · ${F.sai === "toutes" ? "2020-21 à 2025-26" : sais(F.sai) + (F.sai === D.en_cours ? " (en cours)" : "")}`;
@@ -197,7 +197,7 @@ const nomSel = () => `${F.lig === "tous" ? "5 championnats" : D.ligues[F.lig]} �
 $("f-lig").innerHTML = `<button class="chip" data-l="tous">Tous</button>` + Object.entries(D.ligues).map(([k, v]) => `<button class="chip" data-l="${k}">${v}</button>`).join("");
 $("f-sai").innerHTML = `<button class="chip" data-s="toutes">Toutes <small>2020-26</small></button>` +
   D.saisons.map(s => `<button class="chip" data-s="${s}">${sais(s)}${s === D.en_cours ? " <small>en cours</small>" : ""}</button>`).join("");
-const choisir = (l, s) => { if (l) F.lig = l; if (s) F.sai = s; store.set("xp-lig2", F.lig); store.set("xp-sai2", F.sai);
+const choisir = (l, s) => { if (l) F.lig = l; if (s) F.sai = s;
   try { history.replaceState(null, "", `?lig=${F.lig}&sai=${F.sai}${location.hash}`); } catch (e) {} tout(); };
 $("f-lig").onclick = e => { const b = e.target.closest("[data-l]"); if (b) choisir(b.dataset.l, null); };
 $("f-sai").onclick = e => { const b = e.target.closest("[data-s]"); if (b) choisir(null, b.dataset.s); };
@@ -207,7 +207,7 @@ $("reset").onclick = () => choisir(DEF.lig, DEF.sai);
 const verdict = (a, b, bas, seuil) => Math.abs(a - b) < seuil ? ["v-eq", "à égalité"] : ((bas ? a < b : a > b) ? ["v-poi", "Poisson"] : ["v-arr", "xG arrondis"]);
 function resume() {
   const g = G();
-  $("hsub").textContent = `${D.grille["tous|toutes"].matchs.toLocaleString("fr-FR")} matchs des 5 grands championnats, de 2020-21 à 2025-26, plus la saison 2026-27 en cours : deux façons de transformer les xG en points, comparées au vrai classement.`;
+  $("hsub").textContent = `${D.grille["tous|toutes"].matchs.toLocaleString("fr-FR")} matchs des 5 grands championnats, de 2020-21 à 2025-26 : deux façons de transformer les xG en points, comparées au vrai classement.`;
   $("kpis").innerHTML = [
     [fr(g.ecart_saison.poisson) + "<small>pts</small>", `d'écart moyen sur une saison avec Poisson, contre ${fr(g.ecart_saison.arrondi)} avec les xG arrondis`],
     [fr(g.spearman.poisson, 2), `de ressemblance avec le vrai classement pour Poisson, contre ${fr(g.spearman.arrondi, 2)} pour les xG arrondis`],

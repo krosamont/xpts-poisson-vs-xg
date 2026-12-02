@@ -1,28 +1,36 @@
 # Points attendus : loi de Poisson ou xG arrondis ?
 
 Deux façons de transformer les xG (expected goals) d'un match en points attendus, comparées au vrai classement sur
-**10 734 matchs** des 5 grands championnats (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1), de 2020-21 à 2025-26,
-plus la saison 2026-27 en cours.
+**10 734 matchs** des 5 grands championnats (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1), de 2020-21 à 2025-26.
 
 - **xG arrondis** : les xG des deux équipes arrondis au dixième ; la plus haute prend 3 points, l'autre 0, égalité = 1.
 - **Loi de Poisson** : les xG d'une équipe sont la moyenne de ses buts ; P(k buts) = e^(−xG) × xG^k / k!. On croise
   les deux équipes (scores de 0-0 à 10-10, buts indépendants), puis points attendus (xPts) = 3 × P(victoire) + P(nul).
 
-Page interactive : [data-workers.com/projets/points-attendus-xg](https://www.data-workers.com/projets/points-attendus-xg/).
+Page interactive : [data-workers.com/projet/points-attendus](https://www.data-workers.com/projet/points-attendus/) ([English](https://www.data-workers.com/en/projet/points-attendus/)).
 
-## Résultats (2020-21 à 2025-26)
+## Résultats : Ligue 1, 3 dernières saisons (2023-24 à 2025-26)
 
-| | Poisson | xG arrondis |
-|---|---|---|
-| Écart moyen avec les points réels, sur une saison | **7,1 points** | 8,5 points |
-| Ressemblance avec le vrai classement (corrélation des rangs) | **0,86** | 0,82 |
-| Matchs nuls (réel : 25,4 %) | 23,6 % | 3,6 % |
-| Points attendus / points réels | 1,006 | 1,079 |
-| Prédire les points de la 2de moitié de saison avec la 1re (corrélation) | **0,73** | 0,68 |
+Ce dépôt publie les résultats de la Ligue 1 sur ses 3 dernières saisons terminées ([rendus/ligue1_3_saisons/](rendus/ligue1_3_saisons/) : le classement de chaque saison avec les points réels, les points attendus des deux méthodes et les rangs). La page du site couvre les 5 championnats depuis 2020-21.
 
-Poisson est meilleur dans les 5 championnats. Les xG arrondis ne voient presque jamais de nul et gonflent les points de 8 %.
-Les points attendus de Poisson sur la première moitié d'une saison prédisent mieux la seconde moitié que les points
-réellement pris (0,73 contre 0,69). Détail : [rendus/resultats_toutes.md](rendus/resultats_toutes.md).
+918 matchs, 54 équipes-saisons. xG : 2023-2024 modèle Data Workers, 2024-2025 FotMob, 2025-2026 FotMob.
+
+| | Réel | Poisson | xG arrondis |
+|---|---|---|---|
+| Points par match | 1.381 | 1.387 | 1.486 |
+| Matchs nuls | 23.7% | 22.4% | 2.8% |
+| Écart moyen avec les points réels, sur une saison | – | 5.8 | 7.6 |
+| Corrélation avec le vrai classement | – | 0.924 | 0.869 |
+| Points attendus / réels | – | 1.004 | 1.076 |
+| Prédire la 2de moitié de saison (corrélation ; points réels : 0.673) | – | 0.698 | 0.622 |
+
+Par saison (écart moyen sur une saison, Poisson / xG arrondis ; corrélation avec le vrai classement) :
+
+- 2023-2024 : 5.5 / 7.1 ; 0.911 / 0.872
+- 2024-2025 : 5.8 / 9.4 ; 0.896 / 0.845
+- 2025-2026 : 6.1 / 6.4 ; 0.965 / 0.891
+
+Poisson colle mieux au vrai classement chaque saison, ne gonfle pas les points (les xG arrondis en donnent 7,6 % de trop, faute de voir les nuls) et prédit mieux la seconde moitié de saison que les points réellement pris.
 
 ## Les xG avant 2024-25 : notre modèle
 
@@ -35,8 +43,7 @@ tirs pour la première, 3 % puis 8 % pour la seconde).
 
 Validation sur 60 843 tirs jamais vus (2025-26 et 2026-27) : AUC 0,778 (FotMob 0,814), calibration fidèle dans toutes
 les tranches, corrélation avec FotMob de 0,85 tir par tir et 0,92 pour les xG d'une équipe sur un match ; sur les
-saisons sans xG, le total d'xG suit le total de buts à 1 à 5 % près. Détail :
-[rendus/validation_modele.md](rendus/validation_modele.md).
+saisons sans xG, le total d'xG suit le total de buts à 1 à 5 % près. Coefficients : [rendus/modele_xg.json](rendus/modele_xg.json).
 
 ## Refaire l'étude
 
@@ -44,7 +51,7 @@ saisons sans xG, le total d'xG suit le total de buts à 1 à 5 % près. Détail 
 cd analyse
 # 1. exports depuis la base foot (voir export.sql) -> data/tirs.csv, data/equipes_matchs.csv, data/logos_equipes.csv
 python3 xg_modele.py        # modèle d'xG et validation -> data/equipes_matchs_xg.csv, ../rendus/validation*.{md,json}
-python3 analyse_toutes.py   # les deux méthodes, toutes les saisons -> ../rendus/resultats_toutes.md, site_data.json
+python3 analyse_toutes.py   # les deux méthodes, toutes les saisons -> ../rendus/ (page) et ../rendus/ligue1_3_saisons/ (ce dépôt)
 python3 build_page.py       # page autonome + logos (DW_SITE = dossier du site data-workers.com)
 python3 build_page_enligne.py   # la page au format du site en ligne (projet/points-attendus/ et sa version claire,
                                 # cartes dans projet/ et projet/liste/) ; DW_ENLIGNE = copie locale du site en ligne

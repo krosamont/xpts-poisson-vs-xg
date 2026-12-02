@@ -135,7 +135,35 @@ for (c, s), g in S.groupby(["competition", "season"]):
     tab.setdefault(c, {})[s] = [[r.team, int(r.matchs), int(r.reel), round(float(r.poisson), 1), int(r.arrondi), int(r.rang_reel),
                                  int(r.rang_poisson), int(r.rang_arrondi), round(float(r.xg), 1), round(float(r.xga), 1), int(r.bp), int(r.bc)]
                                 for r in g.itertuples()]
-site = {"ligues": LIG, "saisons": FINIES + [EN_COURS], "en_cours": EN_COURS, "source": {s: ("FotMob" if s >= "2024-2025" else "modèle") for s in FINIES + [EN_COURS]},
-        "tableaux": tab, "resume": nettoie(R), "grille": nettoie(GRILLE)}
+# la page ne montre que les saisons terminées (demandé le 02/12/2026) : la saison en cours reste dans les calculs, pas sur la page
+tab = {c: {s: v for s, v in d.items() if s != EN_COURS} for c, d in tab.items()}
+GRILLE_SITE = {k: v for k, v in GRILLE.items() if not k.endswith("|" + EN_COURS)}
+site = {"ligues": LIG, "saisons": FINIES, "en_cours": None, "source": {s: ("FotMob" if s >= "2024-2025" else "modèle") for s in FINIES},
+        "tableaux": tab, "resume": nettoie(R), "grille": nettoie(GRILLE_SITE)}
 json.dump(site, open("../rendus/site_data.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("\n".join(L))
+
+# ── version GitHub (demandé le 02/12/2026) : seulement les 3 dernières saisons terminées de Ligue 1 ──
+import os
+GH = "../rendus/ligue1_3_saisons/"; os.makedirs(GH, exist_ok=True)
+TROIS = FINIES[-3:]
+e3 = E[(E.competition == "ligue-1") & E.season.isin(TROIS)]
+s3 = S[(S.competition == "ligue-1") & S.season.isin(TROIS)]
+r3 = resume(e3, s3); r3["prediction"] = prediction(e3)
+s3.assign(poisson=s3.poisson.round(1), xg=s3.xg.round(1), xga=s3.xga.round(1))[
+    ["season", "team", "matchs", "reel", "poisson", "arrondi", "rang_reel", "rang_poisson", "rang_arrondi", "bp", "bc", "xg", "xga", "source"]
+].sort_values(["season", "rang_reel"]).to_csv(GH + "classements.csv", index=False)
+par = {s: resume(e3[e3.season == s], s3[s3.season == s]) for s in TROIS}
+M = ["# Ligue 1, " + ", ".join(TROIS) + " : Poisson contre xG arrondis", "",
+     f"{r3['matchs']} matchs, {r3['equipes_saisons']} équipes-saisons. xG : " + ", ".join(f"{s} {'FotMob' if s >= '2024-2025' else 'modèle Data Workers'}" for s in TROIS) + ".", "",
+     "| | Réel | Poisson | xG arrondis |", "|---|---|---|---|",
+     f"| Points par match | {r3['pts_match']['reel']:.3f} | {r3['pts_match']['poisson']:.3f} | {r3['pts_match']['arrondi']:.3f} |",
+     f"| Matchs nuls | {r3['nuls']['reel']:.1%} | {r3['nuls']['poisson']:.1%} | {r3['nuls']['arrondi']:.1%} |",
+     f"| Écart moyen avec les points réels, sur une saison | – | {r3['ecart_saison']['poisson']:.1f} | {r3['ecart_saison']['arrondi']:.1f} |",
+     f"| Corrélation avec le vrai classement | – | {r3['spearman']['poisson']:.3f} | {r3['spearman']['arrondi']:.3f} |",
+     f"| Points attendus / réels | – | {r3['ratio']['poisson']:.3f} | {r3['ratio']['arrondi']:.3f} |",
+     f"| Prédire la 2de moitié de saison (corrélation ; points réels : {r3['prediction']['points']['correlation']:.3f}) | – | {r3['prediction']['poisson']['correlation']:.3f} | {r3['prediction']['arrondi']['correlation']:.3f} |",
+     "", "Par saison (écart moyen sur une saison, Poisson / xG arrondis ; corrélation avec le vrai classement) :", ""]
+M += [f"- {s} : {r['ecart_saison']['poisson']:.1f} / {r['ecart_saison']['arrondi']:.1f} ; {r['spearman']['poisson']:.3f} / {r['spearman']['arrondi']:.3f}" for s, r in par.items()]
+open(GH + "resultats.md", "w").write("\n".join(M) + "\n")
+print("\n".join(M))
