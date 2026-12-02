@@ -79,6 +79,24 @@ H = EF[EF.k < EF.n / 2].groupby(["competition", "season", "team"])[["points", "p
     EF[EF.k >= EF.n / 2].groupby(["competition", "season", "team"]).points.mean().rename("p2"))
 R["prediction"] = {c: {"correlation": float(np.corrcoef(H[c], H.p2)[0, 1]), "ecart": float((H[c] - H.p2).abs().mean())} for c in ("points", "poisson", "arrondi")}
 
+# grille pour les filtres de la page : championnat (« tous » ou un seul) x saison (« toutes » les terminées ou une seule)
+def prediction(e):
+    e = e.sort_values(["competition", "season", "team", "match_date"]).copy()
+    e["k"] = e.groupby(["competition", "season", "team"]).cumcount(); e["n"] = e.groupby(["competition", "season", "team"]).k.transform("size")
+    h = e[e.k < e.n / 2].groupby(["competition", "season", "team"])[["points", "poisson", "arrondi"]].mean().join(
+        e[e.k >= e.n / 2].groupby(["competition", "season", "team"]).points.mean().rename("p2"))
+    return {c: {"correlation": float(np.corrcoef(h[c], h.p2)[0, 1]), "ecart": float((h[c] - h.p2).abs().mean())} for c in ("points", "poisson", "arrondi")}
+
+
+GRILLE = {}
+for c in ["tous"] + list(LIG):
+    for s_ in ["toutes"] + FINIES + [EN_COURS]:
+        e = E[(E.competition == c) if c != "tous" else E.competition.notna()]
+        e = e[e.season.isin(FINIES)] if s_ == "toutes" else e[e.season == s_]
+        if e.empty: continue
+        st = S[S.set_index(["competition", "season", "team"]).index.isin(e.set_index(["competition", "season", "team"]).index)]
+        g = resume(e, st); g["prediction"] = prediction(e) if s_ != EN_COURS else None
+        GRILLE[f"{c}|{s_}"] = g
 f = lambda x: f"{x:.3f}"
 w("# Poisson contre xG arrondis : toutes les saisons (2020-21 à 2025-26)"); w()
 for k in ("toutes", "modèle", "FotMob"):
@@ -118,6 +136,6 @@ for (c, s), g in S.groupby(["competition", "season"]):
                                  int(r.rang_poisson), int(r.rang_arrondi), round(float(r.xg), 1), round(float(r.xga), 1), int(r.bp), int(r.bc)]
                                 for r in g.itertuples()]
 site = {"ligues": LIG, "saisons": FINIES + [EN_COURS], "en_cours": EN_COURS, "source": {s: ("FotMob" if s >= "2024-2025" else "modèle") for s in FINIES + [EN_COURS]},
-        "tableaux": tab, "resume": nettoie(R)}
+        "tableaux": tab, "resume": nettoie(R), "grille": nettoie(GRILLE)}
 json.dump(site, open("../rendus/site_data.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("\n".join(L))
