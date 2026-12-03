@@ -13,3 +13,4 @@ rendus/*
 .venv/
 !rendus/comparaison_xg.md
 !rendus/comparaison_fotmob.md
+!rendus/comparaison_contraintes.md

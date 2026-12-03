@@ -31,15 +31,15 @@ Par saison (écart moyen sur une saison, Poisson / xG arrondis ; corrélation av
 - 2024-2025 : 5.8 / 7.6 ; 0.896 / 0.928
 - 2025-2026 : 6.1 / 5.2 ; 0.965 / 0.906
 
-Sur les 5 championnats (2020-21 à 2025-26), l'écart de points sur une saison est presque une égalité (7,1 points pour les deux méthodes), mais Poisson classe mieux les équipes dans chaque saison et dans 4 championnats sur 5 (égalité en Premier League), voit les nuls (23,4 % contre 34,3 % ; 25,4 % en vrai) et prédit mieux la seconde moitié de saison (0,73 contre 0,70 ; vrais points : 0,69).
+Sur les 5 championnats (2020-21 à 2025-26), l'écart de points sur une saison est presque une égalité (7,0 points avec Poisson, 7,1 avec les xG arrondis), mais Poisson classe mieux les équipes dans chaque saison et dans 4 championnats sur 5 (égalité en Premier League), voit les nuls (23,4 % contre 34,3 % ; 25,4 % en vrai) et prédit mieux la seconde moitié de saison (0,73 contre 0,70 ; vrais points : 0,69).
 
 ## Les xG avant 2024-25 : notre modèle (XGBoost)
 
 La base n'a les xG FotMob que depuis 2024-25. Pour 2020-21 à 2023-24, les xG viennent d'un modèle maison
-([analyse/compare_xg.py](analyse/compare_xg.py), méthode « moyenne ») : du gradient boosting XGBoost sur des
+([analyse/compare_contraintes.py](analyse/compare_contraintes.py), version « libre » de la méthode « moyenne » de [analyse/compare_xg.py](analyse/compare_xg.py)) : du gradient boosting XGBoost sur des
 caractéristiques stables d'une saison à l'autre (distance, angle de tir, écarts au but, tête, corner, coup franc direct,
-autre coup de pied arrêté, touche), avec des contraintes de sens (la probabilité baisse avec la distance et monte avec
-l'angle). Les penaltys valent le taux de réussite des saisons d'entraînement. Les étiquettes « occasion franche » et
+autre coup de pied arrêté, touche), sans contraintes de sens : imposer « plus loin = moins dangereux » rendait le modèle
+moins précis tir par tir sans changer les points attendus ([rendus/comparaison_contraintes.md](rendus/comparaison_contraintes.md)). Les penaltys valent le taux de réussite des saisons d'entraînement. Les étiquettes « occasion franche » et
 « contre-attaque » sont écartées : leur saisie change avec les saisons.
 
 Pour estimer une saison S, on la met de côté. Pour chacune des 6 autres saisons T, un modèle est entraîné sur les
@@ -61,7 +61,8 @@ cd analyse
 python3 xg_modele.py        # régression logistique (comparaison) -> data/tirs_xg.csv, data/equipes_matchs_xg.csv
 ../.venv/bin/python compare_xg.py     # 4 méthodes d'xG (XGBoost) -> data/tirs_xg4.csv, ../rendus/comparaison_xg.md
 ../.venv/bin/python compare_ref.py     # face aux xG FotMob et aux vrais résultats -> ../rendus/comparaison_fotmob.md
-../.venv/bin/python adopte_xgboost.py  # retient XGBoost « moyenne » -> data/equipes_matchs_xg.csv, ../rendus/validation.json
+../.venv/bin/python compare_contraintes.py  # avec ou sans contraintes de sens -> ../rendus/comparaison_contraintes.md
+../.venv/bin/python adopte_xgboost.py  # retient XGBoost « moyenne », version libre -> data/equipes_matchs_xg.csv, ../rendus/validation.json
 python3 analyse_toutes.py   # les deux méthodes, toutes les saisons -> ../rendus/ (page) et ../rendus/ligue1_3_saisons/ (ce dépôt)
 python3 build_page.py       # page autonome + logos (DW_SITE = dossier du site data-workers.com)
 python3 build_page_enligne.py   # la page au format du site en ligne (projet/points-attendus/ et sa version claire,
