@@ -144,7 +144,7 @@ footer a{color:var(--brand)}
       <h2>Quelle méthode colle le mieux ?</h2>
       <p class="lead">Saison par saison <span id="t1sel"></span>.</p>
       <div class="tw"><table id="parsaison"></table></div>
-      <p class="lire"><b>Écart</b> : de combien de points, en moyenne, les points attendus d'une équipe s'écartent de ses vrais points sur la saison (plus bas = mieux). <b>Classement</b> : ressemblance avec le vrai classement (corrélation des rangs, 1 = identiques). <span class="best">En bleu</span>, la meilleure des deux méthodes sur chaque mesure.</p>
+      <p class="lire"><b>Écart</b> : de combien de points, en moyenne, les points attendus d'une équipe s'écartent de ses vrais points sur la saison (plus bas = mieux).<br><b>Classement</b> : ressemblance avec le vrai classement (corrélation des rangs, 1 = identiques).<br><span class="best">En bleu</span>, la meilleure des deux méthodes sur chaque mesure.</p>
     </div>
     <div class="panel">
       <h2>Championnat par championnat</h2>
@@ -158,12 +158,12 @@ footer a{color:var(--brand)}
     <div class="panel">
       <h2>Les nuls, point faible des xG arrondis</h2>
       <div class="tw"><table id="nuls"></table></div>
-      <p class="lire">Avec les xG arrondis, deux équipes à 1,4 et 0,6 xG tombent toutes les deux sur 1 : nul. La méthode voit donc trop de nuls et donne trop peu de points. Poisson, lui, donne à chaque match une probabilité de nul, proche de la réalité. <span class="best">En bleu</span>, la méthode la plus proche du vrai.</p>
+      <p class="lire">Avec les xG arrondis, deux équipes à 1,4 et 0,6 xG tombent toutes les deux sur 1 : nul.<br>La méthode voit donc trop de nuls et donne trop peu de points.<br>Poisson, lui, donne à chaque match une probabilité de nul, proche de la réalité.<br><span class="best">En bleu</span>, la méthode la plus proche du vrai.</p>
     </div>
     <div class="panel">
       <h2>Prédire la fin de saison</h2>
       <div class="tw"><table id="pred"></table></div>
-      <p class="lire" id="predlire">On coupe la saison de chaque équipe en deux : ses 17 ou 19 premiers matchs, puis les autres. Sur la première moitié, on calcule ses points par match de trois façons : ses vrais points, ses points attendus avec Poisson, ses points avec les xG arrondis. Puis on regarde lequel annonce le mieux ses vrais points par match de la seconde moitié. <b>Corrélation</b> : les équipes que l'indicateur place haut prennent-elles bien plus de points ensuite (1 = parfaitement). <b>Écart</b> : erreur moyenne, en points par match. <span class="best">En bleu</span>, le meilleur indicateur.</p>
+      <p class="lire" id="predlire">On coupe la saison de chaque équipe en deux : ses 17 ou 19 premiers matchs, puis les autres. Sur la première moitié, on calcule ses points par match de trois façons : ses vrais points, ses points attendus avec Poisson, ses points avec les xG arrondis. Puis on regarde lequel annonce le mieux ses vrais points par match de la seconde moitié.<br><b>Corrélation</b> : les équipes que l'indicateur place haut prennent-elles bien plus de points ensuite (1 = parfaitement).<br><b>Écart</b> : erreur moyenne, en points par match.<br><span class="best">En bleu</span>, le meilleur indicateur.</p>
     </div>
   </section>
 
@@ -181,7 +181,7 @@ footer a{color:var(--brand)}
       <div class="tw"><table id="robust"></table></div>
       <div class="tw"><table id="calib"></table></div>
     </div>
-    <p class="lire">À gauche, les points attendus calculés avec nos xG comparés à ceux calculés avec des xG de référence, sur les deux saisons où nous avons les deux. À droite, la calibration : quand le modèle annonce 0,12 xG, on veut 0,12 but par tir.</p>
+    <p class="lire">À gauche, les points attendus calculés avec nos xG comparés à ceux calculés avec des xG de référence, sur les deux saisons où nous avons les deux.<br>À droite, la calibration : quand le modèle annonce 0,12 xG, on veut 0,12 but par tir.</p>
     <div class="tw" style="margin-top:14px"><table id="valsaison"></table></div>
     <p class="lire">Saison par saison, le total d'xG du modèle comparé au total de buts (1 = parfait).</p>
   </section>
