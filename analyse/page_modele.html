@@ -269,7 +269,7 @@ function tableau() {
     `<tr><td class="n rk">${r[5]}</td><td class="n team" title="${r[0]}">${logoImg(r[0])}${r[0]}</td><td><b>${r[2]}</b></td><td>${fr(r[3])}${ecart(r[3], r[2])}</td><td>${r[4]}${ecart(r[4], r[2])}</td>` +
     `<td class="rk">${fleche(r[5], r[6])}</td><td class="rk">${fleche(r[5], r[7])}</td></tr>`).join("");
   const e1 = R.reduce((s, r) => s + Math.abs(r[3] - r[2]), 0) / R.length, e2 = R.reduce((s, r) => s + Math.abs(r[4] - r[2]), 0) / R.length;
-  $("tabnote").innerHTML = `${R[0][1]} matchs par équipe. Entre parenthèses, points attendus moins vrais points : <span class="up">(+)</span> l'équipe a pris moins que ses occasions ne valaient, <span class="down">(−)</span> plus. <b>Classement xG</b> : le rang de l'équipe avec ses points attendus, <span class="up">▲</span> s'il est meilleur que son vrai rang. Écart moyen ici : Poisson <b>${fr(e1)}</b> points, xG arrondis <b>${fr(e2)}</b>. Clique sur un en-tête pour trier.`;
+  $("tabnote").innerHTML = `${R[0][1]} matchs par équipe.<br>Entre parenthèses, points attendus moins vrais points : <span class="up">(+)</span> l'équipe a pris moins que ses occasions ne valaient, <span class="down">(−)</span> plus.<br><b>Classement xG</b> : le rang de l'équipe avec ses points attendus, <span class="up">▲</span> s'il est meilleur que son vrai rang.<br>Écart moyen ici : Poisson <b>${fr(e1)}</b> points, xG arrondis <b>${fr(e2)}</b>.<br>Clique sur un en-tête pour trier.`;
 }
 function pente() {
   document.querySelectorAll("#vs button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === vs));
@@ -293,8 +293,8 @@ function pente() {
     t.onclick = () => { const on = t.classList.contains("on"); sv.querySelectorAll(".t.on").forEach(x => x.classList.remove("on")); sv.classList.toggle("focus", !on); if (!on) t.classList.add("on"); };
   });
   const m = R.map(r => r[5] - r[vs]), gr = R[m.indexOf(Math.max(...m))], pe = R[m.indexOf(Math.min(...m))];
-  $("pentenote").innerHTML = `À gauche le vrai classement, à droite celui qu'auraient donné les occasions. Trait <span class="up">■</span> : l'équipe serait mieux classée (au moins 3 places) ; trait <span class="down">■</span> : moins bien. ` +
-    `Ici, ${gr[0]} gagne le plus (${rg(gr[5])} → ${rg(gr[vs])}) et ${pe[0]} perd le plus (${rg(pe[5])} → ${rg(pe[vs])}). Survole ou touche une équipe pour suivre sa ligne.`;
+  $("pentenote").innerHTML = `À gauche le vrai classement, à droite celui qu'auraient donné les occasions.<br><span class="up">■</span> l'équipe serait mieux classée (au moins 3 places)<br><span class="down">■</span> l'équipe serait moins bien classée (au moins 3 places)<br>` +
+    `Ici, ${gr[0]} gagne le plus (${rg(gr[5])} → ${rg(gr[vs])}) et ${pe[0]} perd le plus (${rg(pe[5])} → ${rg(pe[vs])}).<br>Survole ou touche une équipe pour suivre sa ligne.`;
 }
 let _rs; addEventListener("resize", () => { clearTimeout(_rs); _rs = setTimeout(() => rows() && pente(), 150); });
 
